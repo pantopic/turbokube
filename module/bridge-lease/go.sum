@@ -4,3 +4,7 @@ github.com/pantopic/ext-bridge/sdk-go v0.0.0-20261117171614-92851483dab3 h1:rQAM
 github.com/pantopic/ext-bridge/sdk-go v0.0.0-20261117171614-92851483dab3/go.mod h1:32wpkMFVOB2/3+xt+QKQMIk8AhO4M80hgdGyxzpBW/I=
 github.com/pantopic/ext-cluster/sdk-go v0.0.2 h1:mRnF103KsDseN1rT/FcomW1Z7/BF7PYt9dEUNAqF+Qo=
 github.com/pantopic/ext-cluster/sdk-go v0.0.2/go.mod h1:s+faiSKUcJJ5PehmoMS2CVPf0ZL1Vi8sk2OqgYk3CTg=
+github.com/pantopic/ext-shard-client/sdk-go v0.0.5 h1:3WiLLE5YCAKfYecQm/n9FRkHu/0rNjnsk/nRs56j6Wo=
+github.com/pantopic/ext-shard-client/sdk-go v0.0.5/go.mod h1:c2Duo6U63dbZgWQckX3fu8NLd+CMjgX9vaOur8I4q3Q=
+github.com/pantopic/turbokube/module/pkg v0.0.0-20261124181444-b2c793d3fd63 h1:fgbHoKh8CWbr0YoqcURBVmSGl5v11MbBHK2lZxpO5Zk=
+github.com/pantopic/turbokube/module/pkg v0.0.0-20261124181444-b2c793d3fd63/go.mod h1:GE50CZJbUY5cobB0FttY2UlnHdqZFUKFQBr4VAa7i2Q=

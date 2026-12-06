@@ -23,7 +23,7 @@ var (
 	// Compaction target - Keys up to this revision are no longer visible
 	metaKeyRevisionMin = []byte(`rev_min`)
 
-	// Shard raft term - Prevents duplicate controllers
+	// KV shard raft term - Fence token to prevent duplicate controller work
 	metaKeyTerm = []byte(`term`)
 )
 

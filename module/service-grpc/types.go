@@ -4,30 +4,6 @@ import (
 	"github.com/pantopic/ext-global/sdk-go"
 )
 
-const (
-	CMD_INTERNAL_TERM byte = iota
-	CMD_INTERNAL_TICK
-	CMD_KV_COMPACT
-	CMD_KV_DELETE_RANGE
-	CMD_KV_PUT
-	CMD_KV_TXN
-	CMD_LEASE_EXPIRE
-	CMD_LEASE_GRANT
-	CMD_LEASE_KEEP_ALIVE
-	CMD_LEASE_KEEP_ALIVE_BATCH
-	CMD_LEASE_REVOKE
-	CMD_LEASE_TICK
-)
-
-const (
-	QUERY_HEADER byte = iota
-	QUERY_KV_RANGE
-	QUERY_LEASE_EXISTS
-	QUERY_LEASE_LEASES
-	QUERY_LEASE_TIME_TO_LIVE
-	QUERY_WATCH_PROGRESS
-)
-
 var (
 	// PCB_WATCH_ID_ZERO_INDEX determines whether to start watch IDs at 0 rather than 1. Starting at 0 is bad API design
 	// because it confuses the zero value with the empty state. Sending an explicit watchID in a create request will

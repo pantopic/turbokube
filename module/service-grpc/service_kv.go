@@ -4,11 +4,13 @@ import (
 	"github.com/pantopic/ext-grpc-server/sdk-go"
 	"github.com/pantopic/ext-grpc-server/sdk-go/codes"
 
-	internal "github.com/pantopic/turbokube/module/service-grpc/internal"
+	"github.com/pantopic/turbokube/module/pkg/cmd"
+	"github.com/pantopic/turbokube/module/pkg/pb"
+	"github.com/pantopic/turbokube/module/pkg/query"
 )
 
 var (
-	rangeRequest = &internal.RangeRequest{}
+	rangeRequest = &pb.RangeRequest{}
 )
 
 func kvRange(in []byte) (err error) {
@@ -17,26 +19,26 @@ func kvRange(in []byte) (err error) {
 		grpc_server.SendErr(codes.InvalidArgument, []byte(err.Error()))
 		return
 	}
-	shardKv().ReadAsync([]byte("kvRange"), append(in, QUERY_KV_RANGE), rangeRequest.Serializable)
+	shardKv().ReadAsync([]byte("kvRange"), append(in, query.KV_RANGE), rangeRequest.Serializable)
 	return
 }
 
 func kvPut(in []byte) (err error) {
-	shardKv().ApplyAsync([]byte("kvPut"), append(in, CMD_KV_PUT))
+	shardKv().ApplyAsync([]byte("kvPut"), append(in, cmd.KV_PUT))
 	return
 }
 
 func kvDeleteRange(in []byte) (err error) {
-	shardKv().ApplyAsync([]byte("kvDeleteRange"), append(in, CMD_KV_DELETE_RANGE))
+	shardKv().ApplyAsync([]byte("kvDeleteRange"), append(in, cmd.KV_DELETE_RANGE))
 	return
 }
 
 func kvTxn(in []byte) (err error) {
-	shardKv().ApplyAsync([]byte("kvTxn"), append(in, CMD_KV_TXN))
+	shardKv().ApplyAsync([]byte("kvTxn"), append(in, cmd.KV_TXN))
 	return
 }
 
 func kvCompact(in []byte) (err error) {
-	shardKv().ApplyAsync([]byte("kvCompact"), append(in, CMD_KV_COMPACT))
+	shardKv().ApplyAsync([]byte("kvCompact"), append(in, cmd.KV_COMPACT))
 	return
 }

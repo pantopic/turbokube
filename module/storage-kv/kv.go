@@ -7,7 +7,7 @@ import (
 
 	"github.com/golang/snappy"
 
-	internal "github.com/pantopic/turbokube/module/storage-kv/internal"
+	"github.com/pantopic/turbokube/module/pkg/pb"
 	"github.com/pantopic/turbokube/module/storage-kv/patch"
 )
 
@@ -102,12 +102,12 @@ func (kv kv) FromBytes(revKey, buf, next []byte, noval bool) (kv, error) {
 	return kv, err
 }
 
-func (kv kv) ToProto(target ...*internal.KeyValue) (res *internal.KeyValue) {
+func (kv kv) ToProto(target ...*pb.KeyValue) (res *pb.KeyValue) {
 	if len(target) > 0 && target[0] != nil {
 		res = target[0]
 		res.Reset()
 	} else {
-		res = &internal.KeyValue{}
+		res = &pb.KeyValue{}
 	}
 	res.CreateRevision = int64(kv.created)
 	res.ModRevision = int64(kv.rev.upper())
@@ -226,7 +226,7 @@ type kvEvent struct {
 
 func (kr kvEvent) etype() uint8 {
 	if kr.rev.isdel() {
-		return uint8(internal.Event_DELETE)
+		return uint8(pb.Event_DELETE)
 	}
-	return uint8(internal.Event_PUT)
+	return uint8(pb.Event_PUT)
 }

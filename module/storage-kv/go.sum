@@ -16,3 +16,5 @@ github.com/pantopic/ext-range-watch/sdk-go v0.0.7 h1:uXgDr6mQrHC2fAQhgMa/7a5qPYb
 github.com/pantopic/ext-range-watch/sdk-go v0.0.7/go.mod h1:C8i6uDRSxAKtA+4CZFfhqyOAIKb9/W1WCWhFaXaqlTs=
 github.com/pantopic/ext-small-cache/sdk-go v0.0.3 h1:cSe1dnO1qbDsuaf6wZisP7W2KqAkEbRP73P5D+Yb5Zg=
 github.com/pantopic/ext-small-cache/sdk-go v0.0.3/go.mod h1:EVVIffZMheNCs3C8VA+6IGgxm9C2JSey1ZC+aE5oDW4=
+github.com/pantopic/turbokube/module/pkg v0.0.0-20261124181444-b2c793d3fd63 h1:fgbHoKh8CWbr0YoqcURBVmSGl5v11MbBHK2lZxpO5Zk=
+github.com/pantopic/turbokube/module/pkg v0.0.0-20261124181444-b2c793d3fd63/go.mod h1:GE50CZJbUY5cobB0FttY2UlnHdqZFUKFQBr4VAa7i2Q=

@@ -350,9 +350,7 @@ func (sm *stateMachine) Update(entries []Entry) []Entry {
 					}
 					sm.log.Debug("Lease Expired", "term", term, "epoch", epoch, "id", id, "keys", len(affected))
 				}
-				entries[i].Result.Data, err = proto.Marshal(&internal.TickResponse{
-					Epoch: epoch,
-				})
+				entries[i].Result.Data, err = proto.Marshal(&internal.TickResponse{})
 				if err != nil {
 					return err
 				}

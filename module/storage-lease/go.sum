@@ -6,3 +6,7 @@ github.com/pantopic/ext-mdb/sdk-go v0.0.12 h1:gGDwZpr6PRp4vYhrr6Af23OcHKqPJ7hgwo
 github.com/pantopic/ext-mdb/sdk-go v0.0.12/go.mod h1:+YVZl8fiN/Jkk1nrpCJJl0iCYdY90zOrzjrBd+kuJhE=
 github.com/pantopic/ext-raft/sdk-go v0.0.5 h1:EZaw5Oqm7Q5KUyoiyiZhhQovqA8ftu/pQ00QwgLqNT4=
 github.com/pantopic/ext-raft/sdk-go v0.0.5/go.mod h1:0M9h4aTiRIk9LAF1bMb/yoWPVN8BpbfLFT6e5YY+04Q=
+github.com/pantopic/ext-range-watch/sdk-go v0.0.7 h1:uXgDr6mQrHC2fAQhgMa/7a5qPYbY28aNA/01qKARvPg=
+github.com/pantopic/ext-range-watch/sdk-go v0.0.7/go.mod h1:C8i6uDRSxAKtA+4CZFfhqyOAIKb9/W1WCWhFaXaqlTs=
+github.com/pantopic/turbokube/module/pkg v0.0.0-20261124181444-b2c793d3fd63 h1:fgbHoKh8CWbr0YoqcURBVmSGl5v11MbBHK2lZxpO5Zk=
+github.com/pantopic/turbokube/module/pkg v0.0.0-20261124181444-b2c793d3fd63/go.mod h1:GE50CZJbUY5cobB0FttY2UlnHdqZFUKFQBr4VAa7i2Q=

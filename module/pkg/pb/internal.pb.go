@@ -2,7 +2,7 @@
 // protoc-gen-go-lite version: v0.17.0
 // source: internal.proto
 
-package etcdserverpb
+package pb
 
 import (
 	fmt "fmt"
@@ -10,47 +10,9 @@ import (
 	io "io"
 )
 
-type LeaseExpireRequest struct {
-	unknownFields []byte
-}
-
-func (x *LeaseExpireRequest) Reset() {
-	*x = LeaseExpireRequest{}
-}
-
-func (*LeaseExpireRequest) ProtoMessage() {}
-
-type LeaseExpireResponse struct {
-	unknownFields []byte
-	Epoch         uint64   `protobuf:"varint,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
-	Expired       []uint64 `protobuf:"varint,2,rep,packed,name=expired,proto3" json:"expired,omitempty"`
-}
-
-func (x *LeaseExpireResponse) Reset() {
-	*x = LeaseExpireResponse{}
-}
-
-func (*LeaseExpireResponse) ProtoMessage() {}
-
-func (x *LeaseExpireResponse) GetEpoch() uint64 {
-	if x != nil {
-		return x.Epoch
-	}
-	return 0
-}
-
-func (x *LeaseExpireResponse) GetExpired() []uint64 {
-	if x != nil {
-		return x.Expired
-	}
-	return nil
-}
-
 type TickRequest struct {
 	unknownFields []byte
-	Term          uint64   `protobuf:"varint,1,opt,name=term,proto3" json:"term,omitempty"`
-	LeaseEpoch    uint64   `protobuf:"varint,2,opt,name=lease_epoch,json=leaseEpoch,proto3" json:"leaseEpoch,omitempty"`
-	LeasesExpired []uint64 `protobuf:"varint,3,rep,packed,name=leases_expired,json=leasesExpired,proto3" json:"leasesExpired,omitempty"`
+	Term          uint64 `protobuf:"varint,1,opt,name=term,proto3" json:"term,omitempty"`
 }
 
 func (x *TickRequest) Reset() {
@@ -66,25 +28,9 @@ func (x *TickRequest) GetTerm() uint64 {
 	return 0
 }
 
-func (x *TickRequest) GetLeaseEpoch() uint64 {
-	if x != nil {
-		return x.LeaseEpoch
-	}
-	return 0
-}
-
-func (x *TickRequest) GetLeasesExpired() []uint64 {
-	if x != nil {
-		return x.LeasesExpired
-	}
-	return nil
-}
-
 type TickResponse struct {
 	unknownFields []byte
-	Epoch         uint64   `protobuf:"varint,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
-	LeaseIds      []uint64 `protobuf:"varint,2,rep,packed,name=lease_ids,json=leaseIds,proto3" json:"leaseIds,omitempty"`
-	LeaseTtls     []uint64 `protobuf:"varint,3,rep,packed,name=lease_ttls,json=leaseTtls,proto3" json:"leaseTtls,omitempty"`
+	Epoch         uint64 `protobuf:"varint,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
 }
 
 func (x *TickResponse) Reset() {
@@ -99,64 +45,6 @@ func (x *TickResponse) GetEpoch() uint64 {
 	}
 	return 0
 }
-
-func (x *TickResponse) GetLeaseIds() []uint64 {
-	if x != nil {
-		return x.LeaseIds
-	}
-	return nil
-}
-
-func (x *TickResponse) GetLeaseTtls() []uint64 {
-	if x != nil {
-		return x.LeaseTtls
-	}
-	return nil
-}
-
-type LeaseTickRequest struct {
-	unknownFields []byte
-	Epoch         uint64   `protobuf:"varint,1,opt,name=epoch,proto3" json:"epoch,omitempty"`
-	Ids           []uint64 `protobuf:"varint,2,rep,packed,name=ids,proto3" json:"ids,omitempty"`
-	Ttl           []uint64 `protobuf:"varint,3,rep,packed,name=ttl,proto3" json:"ttl,omitempty"`
-}
-
-func (x *LeaseTickRequest) Reset() {
-	*x = LeaseTickRequest{}
-}
-
-func (*LeaseTickRequest) ProtoMessage() {}
-
-func (x *LeaseTickRequest) GetEpoch() uint64 {
-	if x != nil {
-		return x.Epoch
-	}
-	return 0
-}
-
-func (x *LeaseTickRequest) GetIds() []uint64 {
-	if x != nil {
-		return x.Ids
-	}
-	return nil
-}
-
-func (x *LeaseTickRequest) GetTtl() []uint64 {
-	if x != nil {
-		return x.Ttl
-	}
-	return nil
-}
-
-type LeaseTickResponse struct {
-	unknownFields []byte
-}
-
-func (x *LeaseTickResponse) Reset() {
-	*x = LeaseTickResponse{}
-}
-
-func (*LeaseTickResponse) ProtoMessage() {}
 
 type TermRequest struct {
 	unknownFields []byte
@@ -298,78 +186,70 @@ func (x *WatchEventSync) GetRevision() uint64 {
 	return 0
 }
 
-func (m *LeaseExpireRequest) MarshalVT() (dAtA []byte, err error) {
-	if m == nil {
-		return nil, nil
-	}
-	size := m.SizeVT()
-	dAtA = make([]byte, size)
-	n, err := m.MarshalToSizedBufferVT(dAtA[:size])
-	if err != nil {
-		return nil, err
-	}
-	return dAtA[:n], nil
+type LeaseSync struct {
+	unknownFields []byte
+	Term          uint64   `protobuf:"varint,1,opt,name=term,proto3" json:"term,omitempty"`
+	Epoch         uint64   `protobuf:"varint,2,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	Created       uint64   `protobuf:"varint,3,opt,name=created,proto3" json:"created,omitempty"`
+	Deleted       uint64   `protobuf:"varint,4,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	Id            []uint64 `protobuf:"varint,5,rep,packed,name=id,proto3" json:"id,omitempty"`
+	Expires       []uint64 `protobuf:"varint,6,rep,packed,name=expires,proto3" json:"expires,omitempty"`
+	Renewed       []uint64 `protobuf:"varint,7,rep,packed,name=renewed,proto3" json:"renewed,omitempty"`
 }
 
-func (m *LeaseExpireRequest) MarshalToVT(dAtA []byte) (int, error) {
-	size := m.SizeVT()
-	return m.MarshalToSizedBufferVT(dAtA[:size])
+func (x *LeaseSync) Reset() {
+	*x = LeaseSync{}
 }
 
-func (m *LeaseExpireRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
-	if m == nil {
-		return 0, nil
+func (*LeaseSync) ProtoMessage() {}
+
+func (x *LeaseSync) GetTerm() uint64 {
+	if x != nil {
+		return x.Term
 	}
-	i := len(dAtA)
-	_ = i
-	var l int
-	_ = l
-	if m.unknownFields != nil {
-		i = protobuf_go_lite.EncodeRawBytes(dAtA, i, m.unknownFields)
-	}
-	return len(dAtA) - i, nil
+	return 0
 }
 
-func (m *LeaseExpireResponse) MarshalVT() (dAtA []byte, err error) {
-	if m == nil {
-		return nil, nil
+func (x *LeaseSync) GetEpoch() uint64 {
+	if x != nil {
+		return x.Epoch
 	}
-	size := m.SizeVT()
-	dAtA = make([]byte, size)
-	n, err := m.MarshalToSizedBufferVT(dAtA[:size])
-	if err != nil {
-		return nil, err
-	}
-	return dAtA[:n], nil
+	return 0
 }
 
-func (m *LeaseExpireResponse) MarshalToVT(dAtA []byte) (int, error) {
-	size := m.SizeVT()
-	return m.MarshalToSizedBufferVT(dAtA[:size])
+func (x *LeaseSync) GetCreated() uint64 {
+	if x != nil {
+		return x.Created
+	}
+	return 0
 }
 
-func (m *LeaseExpireResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
-	if m == nil {
-		return 0, nil
+func (x *LeaseSync) GetDeleted() uint64 {
+	if x != nil {
+		return x.Deleted
 	}
-	i := len(dAtA)
-	_ = i
-	var l int
-	_ = l
-	if m.unknownFields != nil {
-		i = protobuf_go_lite.EncodeRawBytes(dAtA, i, m.unknownFields)
+	return 0
+}
+
+func (x *LeaseSync) GetId() []uint64 {
+	if x != nil {
+		return x.Id
 	}
-	if len(m.Expired) > 0 {
-		i = protobuf_go_lite.EncodeVarintPacked(dAtA, i, m.Expired)
-		i--
-		dAtA[i] = 0x12
+	return nil
+}
+
+func (x *LeaseSync) GetExpires() []uint64 {
+	if x != nil {
+		return x.Expires
 	}
-	if m.Epoch != 0 {
-		i = protobuf_go_lite.EncodeVarint(dAtA, i, uint64(m.Epoch))
-		i--
-		dAtA[i] = 0x8
+	return nil
+}
+
+func (x *LeaseSync) GetRenewed() []uint64 {
+	if x != nil {
+		return x.Renewed
 	}
-	return len(dAtA) - i, nil
+	return nil
 }
 
 func (m *TickRequest) MarshalVT() (dAtA []byte, err error) {
@@ -400,16 +280,6 @@ func (m *TickRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	_ = l
 	if m.unknownFields != nil {
 		i = protobuf_go_lite.EncodeRawBytes(dAtA, i, m.unknownFields)
-	}
-	if len(m.LeasesExpired) > 0 {
-		i = protobuf_go_lite.EncodeVarintPacked(dAtA, i, m.LeasesExpired)
-		i--
-		dAtA[i] = 0x1a
-	}
-	if m.LeaseEpoch != 0 {
-		i = protobuf_go_lite.EncodeVarint(dAtA, i, uint64(m.LeaseEpoch))
-		i--
-		dAtA[i] = 0x10
 	}
 	if m.Term != 0 {
 		i = protobuf_go_lite.EncodeVarint(dAtA, i, uint64(m.Term))
@@ -448,99 +318,10 @@ func (m *TickResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	if m.unknownFields != nil {
 		i = protobuf_go_lite.EncodeRawBytes(dAtA, i, m.unknownFields)
 	}
-	if len(m.LeaseTtls) > 0 {
-		i = protobuf_go_lite.EncodeVarintPacked(dAtA, i, m.LeaseTtls)
-		i--
-		dAtA[i] = 0x1a
-	}
-	if len(m.LeaseIds) > 0 {
-		i = protobuf_go_lite.EncodeVarintPacked(dAtA, i, m.LeaseIds)
-		i--
-		dAtA[i] = 0x12
-	}
 	if m.Epoch != 0 {
 		i = protobuf_go_lite.EncodeVarint(dAtA, i, uint64(m.Epoch))
 		i--
 		dAtA[i] = 0x8
-	}
-	return len(dAtA) - i, nil
-}
-
-func (m *LeaseTickRequest) MarshalVT() (dAtA []byte, err error) {
-	if m == nil {
-		return nil, nil
-	}
-	size := m.SizeVT()
-	dAtA = make([]byte, size)
-	n, err := m.MarshalToSizedBufferVT(dAtA[:size])
-	if err != nil {
-		return nil, err
-	}
-	return dAtA[:n], nil
-}
-
-func (m *LeaseTickRequest) MarshalToVT(dAtA []byte) (int, error) {
-	size := m.SizeVT()
-	return m.MarshalToSizedBufferVT(dAtA[:size])
-}
-
-func (m *LeaseTickRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
-	if m == nil {
-		return 0, nil
-	}
-	i := len(dAtA)
-	_ = i
-	var l int
-	_ = l
-	if m.unknownFields != nil {
-		i = protobuf_go_lite.EncodeRawBytes(dAtA, i, m.unknownFields)
-	}
-	if len(m.Ttl) > 0 {
-		i = protobuf_go_lite.EncodeVarintPacked(dAtA, i, m.Ttl)
-		i--
-		dAtA[i] = 0x1a
-	}
-	if len(m.Ids) > 0 {
-		i = protobuf_go_lite.EncodeVarintPacked(dAtA, i, m.Ids)
-		i--
-		dAtA[i] = 0x12
-	}
-	if m.Epoch != 0 {
-		i = protobuf_go_lite.EncodeVarint(dAtA, i, uint64(m.Epoch))
-		i--
-		dAtA[i] = 0x8
-	}
-	return len(dAtA) - i, nil
-}
-
-func (m *LeaseTickResponse) MarshalVT() (dAtA []byte, err error) {
-	if m == nil {
-		return nil, nil
-	}
-	size := m.SizeVT()
-	dAtA = make([]byte, size)
-	n, err := m.MarshalToSizedBufferVT(dAtA[:size])
-	if err != nil {
-		return nil, err
-	}
-	return dAtA[:n], nil
-}
-
-func (m *LeaseTickResponse) MarshalToVT(dAtA []byte) (int, error) {
-	size := m.SizeVT()
-	return m.MarshalToSizedBufferVT(dAtA[:size])
-}
-
-func (m *LeaseTickResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
-	if m == nil {
-		return 0, nil
-	}
-	i := len(dAtA)
-	_ = i
-	var l int
-	_ = l
-	if m.unknownFields != nil {
-		i = protobuf_go_lite.EncodeRawBytes(dAtA, i, m.unknownFields)
 	}
 	return len(dAtA) - i, nil
 }
@@ -797,26 +578,71 @@ func (m *WatchEventSync) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	return len(dAtA) - i, nil
 }
 
-func (m *LeaseExpireRequest) SizeVT() (n int) {
+func (m *LeaseSync) MarshalVT() (dAtA []byte, err error) {
 	if m == nil {
-		return 0
+		return nil, nil
 	}
-	var l int
-	_ = l
-	n += len(m.unknownFields)
-	return n
+	size := m.SizeVT()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBufferVT(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
 }
 
-func (m *LeaseExpireResponse) SizeVT() (n int) {
+func (m *LeaseSync) MarshalToVT(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVT(dAtA[:size])
+}
+
+func (m *LeaseSync) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	if m == nil {
-		return 0
+		return 0, nil
 	}
+	i := len(dAtA)
+	_ = i
 	var l int
 	_ = l
-	n += protobuf_go_lite.SizeVarintNonZero(1, m.Epoch)
-	n += protobuf_go_lite.SizeVarintPacked(1, m.Expired)
-	n += len(m.unknownFields)
-	return n
+	if m.unknownFields != nil {
+		i = protobuf_go_lite.EncodeRawBytes(dAtA, i, m.unknownFields)
+	}
+	if len(m.Renewed) > 0 {
+		i = protobuf_go_lite.EncodeVarintPacked(dAtA, i, m.Renewed)
+		i--
+		dAtA[i] = 0x3a
+	}
+	if len(m.Expires) > 0 {
+		i = protobuf_go_lite.EncodeVarintPacked(dAtA, i, m.Expires)
+		i--
+		dAtA[i] = 0x32
+	}
+	if len(m.Id) > 0 {
+		i = protobuf_go_lite.EncodeVarintPacked(dAtA, i, m.Id)
+		i--
+		dAtA[i] = 0x2a
+	}
+	if m.Deleted != 0 {
+		i = protobuf_go_lite.EncodeVarint(dAtA, i, uint64(m.Deleted))
+		i--
+		dAtA[i] = 0x20
+	}
+	if m.Created != 0 {
+		i = protobuf_go_lite.EncodeVarint(dAtA, i, uint64(m.Created))
+		i--
+		dAtA[i] = 0x18
+	}
+	if m.Epoch != 0 {
+		i = protobuf_go_lite.EncodeVarint(dAtA, i, uint64(m.Epoch))
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.Term != 0 {
+		i = protobuf_go_lite.EncodeVarint(dAtA, i, uint64(m.Term))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
 }
 
 func (m *TickRequest) SizeVT() (n int) {
@@ -826,8 +652,6 @@ func (m *TickRequest) SizeVT() (n int) {
 	var l int
 	_ = l
 	n += protobuf_go_lite.SizeVarintNonZero(1, m.Term)
-	n += protobuf_go_lite.SizeVarintNonZero(1, m.LeaseEpoch)
-	n += protobuf_go_lite.SizeVarintPacked(1, m.LeasesExpired)
 	n += len(m.unknownFields)
 	return n
 }
@@ -839,31 +663,6 @@ func (m *TickResponse) SizeVT() (n int) {
 	var l int
 	_ = l
 	n += protobuf_go_lite.SizeVarintNonZero(1, m.Epoch)
-	n += protobuf_go_lite.SizeVarintPacked(1, m.LeaseIds)
-	n += protobuf_go_lite.SizeVarintPacked(1, m.LeaseTtls)
-	n += len(m.unknownFields)
-	return n
-}
-
-func (m *LeaseTickRequest) SizeVT() (n int) {
-	if m == nil {
-		return 0
-	}
-	var l int
-	_ = l
-	n += protobuf_go_lite.SizeVarintNonZero(1, m.Epoch)
-	n += protobuf_go_lite.SizeVarintPacked(1, m.Ids)
-	n += protobuf_go_lite.SizeVarintPacked(1, m.Ttl)
-	n += len(m.unknownFields)
-	return n
-}
-
-func (m *LeaseTickResponse) SizeVT() (n int) {
-	if m == nil {
-		return 0
-	}
-	var l int
-	_ = l
 	n += len(m.unknownFields)
 	return n
 }
@@ -944,129 +743,23 @@ func (m *WatchEventSync) SizeVT() (n int) {
 	return n
 }
 
-func (m *LeaseExpireRequest) UnmarshalVT(dAtA []byte) error {
-	l := len(dAtA)
-	iNdEx := 0
-	var err error
-	for iNdEx < l {
-		preIndex := iNdEx
-		var wire uint64
-		wire, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-		if err != nil {
-			return err
-		}
-		fieldNum := int32(wire >> 3)
-		wireType := int(wire & 0x7)
-		if wireType == 4 {
-			return fmt.Errorf("proto: LeaseExpireRequest: wiretype end group for non-group")
-		}
-		if fieldNum <= 0 {
-			return fmt.Errorf("proto: LeaseExpireRequest: illegal tag %d (wire type %d)", fieldNum, wire)
-		}
-		switch fieldNum {
-		default:
-			iNdEx = preIndex
-			skippy, err := protobuf_go_lite.Skip(dAtA[iNdEx:])
-			if err != nil {
-				return err
-			}
-			if (skippy < 0) || (iNdEx+skippy) < 0 {
-				return protobuf_go_lite.ErrInvalidLength
-			}
-			if (iNdEx + skippy) > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.unknownFields = append(m.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
-			iNdEx += skippy
-		}
+func (m *LeaseSync) SizeVT() (n int) {
+	if m == nil {
+		return 0
 	}
-
-	if iNdEx > l {
-		return io.ErrUnexpectedEOF
-	}
-	return nil
+	var l int
+	_ = l
+	n += protobuf_go_lite.SizeVarintNonZero(1, m.Term)
+	n += protobuf_go_lite.SizeVarintNonZero(1, m.Epoch)
+	n += protobuf_go_lite.SizeVarintNonZero(1, m.Created)
+	n += protobuf_go_lite.SizeVarintNonZero(1, m.Deleted)
+	n += protobuf_go_lite.SizeVarintPacked(1, m.Id)
+	n += protobuf_go_lite.SizeVarintPacked(1, m.Expires)
+	n += protobuf_go_lite.SizeVarintPacked(1, m.Renewed)
+	n += len(m.unknownFields)
+	return n
 }
-func (m *LeaseExpireResponse) UnmarshalVT(dAtA []byte) error {
-	l := len(dAtA)
-	iNdEx := 0
-	var err error
-	for iNdEx < l {
-		preIndex := iNdEx
-		var wire uint64
-		wire, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-		if err != nil {
-			return err
-		}
-		fieldNum := int32(wire >> 3)
-		wireType := int(wire & 0x7)
-		if wireType == 4 {
-			return fmt.Errorf("proto: LeaseExpireResponse: wiretype end group for non-group")
-		}
-		if fieldNum <= 0 {
-			return fmt.Errorf("proto: LeaseExpireResponse: illegal tag %d (wire type %d)", fieldNum, wire)
-		}
-		switch fieldNum {
-		case 1:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Epoch", wireType)
-			}
-			m.Epoch = 0
-			m.Epoch, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-			if err != nil {
-				return err
-			}
-		case 2:
-			if wireType == 0 {
-				var v uint64
-				v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-				if err != nil {
-					return err
-				}
-				m.Expired = append(m.Expired, v)
-			} else if wireType == 2 {
-				packedStart, postIndex, err := protobuf_go_lite.DecodeLengthDelimited(dAtA, iNdEx)
-				if err != nil {
-					return err
-				}
-				iNdEx = packedStart
-				var elementCount int
-				elementCount = protobuf_go_lite.PackedVarintElementCount(dAtA[iNdEx:postIndex])
-				if elementCount != 0 && len(m.Expired) == 0 {
-					m.Expired = make([]uint64, 0, elementCount)
-				}
-				for iNdEx < postIndex {
-					var v uint64
-					v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-					if err != nil {
-						return err
-					}
-					m.Expired = append(m.Expired, v)
-				}
-			} else {
-				return fmt.Errorf("proto: wrong wireType = %d for field Expired", wireType)
-			}
-		default:
-			iNdEx = preIndex
-			skippy, err := protobuf_go_lite.Skip(dAtA[iNdEx:])
-			if err != nil {
-				return err
-			}
-			if (skippy < 0) || (iNdEx+skippy) < 0 {
-				return protobuf_go_lite.ErrInvalidLength
-			}
-			if (iNdEx + skippy) > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.unknownFields = append(m.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
-			iNdEx += skippy
-		}
-	}
 
-	if iNdEx > l {
-		return io.ErrUnexpectedEOF
-	}
-	return nil
-}
 func (m *TickRequest) UnmarshalVT(dAtA []byte) error {
 	l := len(dAtA)
 	iNdEx := 0
@@ -1095,45 +788,6 @@ func (m *TickRequest) UnmarshalVT(dAtA []byte) error {
 			m.Term, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
 			if err != nil {
 				return err
-			}
-		case 2:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field LeaseEpoch", wireType)
-			}
-			m.LeaseEpoch = 0
-			m.LeaseEpoch, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-			if err != nil {
-				return err
-			}
-		case 3:
-			if wireType == 0 {
-				var v uint64
-				v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-				if err != nil {
-					return err
-				}
-				m.LeasesExpired = append(m.LeasesExpired, v)
-			} else if wireType == 2 {
-				packedStart, postIndex, err := protobuf_go_lite.DecodeLengthDelimited(dAtA, iNdEx)
-				if err != nil {
-					return err
-				}
-				iNdEx = packedStart
-				var elementCount int
-				elementCount = protobuf_go_lite.PackedVarintElementCount(dAtA[iNdEx:postIndex])
-				if elementCount != 0 && len(m.LeasesExpired) == 0 {
-					m.LeasesExpired = make([]uint64, 0, elementCount)
-				}
-				for iNdEx < postIndex {
-					var v uint64
-					v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-					if err != nil {
-						return err
-					}
-					m.LeasesExpired = append(m.LeasesExpired, v)
-				}
-			} else {
-				return fmt.Errorf("proto: wrong wireType = %d for field LeasesExpired", wireType)
 			}
 		default:
 			iNdEx = preIndex
@@ -1186,219 +840,6 @@ func (m *TickResponse) UnmarshalVT(dAtA []byte) error {
 			if err != nil {
 				return err
 			}
-		case 2:
-			if wireType == 0 {
-				var v uint64
-				v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-				if err != nil {
-					return err
-				}
-				m.LeaseIds = append(m.LeaseIds, v)
-			} else if wireType == 2 {
-				packedStart, postIndex, err := protobuf_go_lite.DecodeLengthDelimited(dAtA, iNdEx)
-				if err != nil {
-					return err
-				}
-				iNdEx = packedStart
-				var elementCount int
-				elementCount = protobuf_go_lite.PackedVarintElementCount(dAtA[iNdEx:postIndex])
-				if elementCount != 0 && len(m.LeaseIds) == 0 {
-					m.LeaseIds = make([]uint64, 0, elementCount)
-				}
-				for iNdEx < postIndex {
-					var v uint64
-					v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-					if err != nil {
-						return err
-					}
-					m.LeaseIds = append(m.LeaseIds, v)
-				}
-			} else {
-				return fmt.Errorf("proto: wrong wireType = %d for field LeaseIds", wireType)
-			}
-		case 3:
-			if wireType == 0 {
-				var v uint64
-				v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-				if err != nil {
-					return err
-				}
-				m.LeaseTtls = append(m.LeaseTtls, v)
-			} else if wireType == 2 {
-				packedStart, postIndex, err := protobuf_go_lite.DecodeLengthDelimited(dAtA, iNdEx)
-				if err != nil {
-					return err
-				}
-				iNdEx = packedStart
-				var elementCount int
-				elementCount = protobuf_go_lite.PackedVarintElementCount(dAtA[iNdEx:postIndex])
-				if elementCount != 0 && len(m.LeaseTtls) == 0 {
-					m.LeaseTtls = make([]uint64, 0, elementCount)
-				}
-				for iNdEx < postIndex {
-					var v uint64
-					v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-					if err != nil {
-						return err
-					}
-					m.LeaseTtls = append(m.LeaseTtls, v)
-				}
-			} else {
-				return fmt.Errorf("proto: wrong wireType = %d for field LeaseTtls", wireType)
-			}
-		default:
-			iNdEx = preIndex
-			skippy, err := protobuf_go_lite.Skip(dAtA[iNdEx:])
-			if err != nil {
-				return err
-			}
-			if (skippy < 0) || (iNdEx+skippy) < 0 {
-				return protobuf_go_lite.ErrInvalidLength
-			}
-			if (iNdEx + skippy) > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.unknownFields = append(m.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
-			iNdEx += skippy
-		}
-	}
-
-	if iNdEx > l {
-		return io.ErrUnexpectedEOF
-	}
-	return nil
-}
-func (m *LeaseTickRequest) UnmarshalVT(dAtA []byte) error {
-	l := len(dAtA)
-	iNdEx := 0
-	var err error
-	for iNdEx < l {
-		preIndex := iNdEx
-		var wire uint64
-		wire, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-		if err != nil {
-			return err
-		}
-		fieldNum := int32(wire >> 3)
-		wireType := int(wire & 0x7)
-		if wireType == 4 {
-			return fmt.Errorf("proto: LeaseTickRequest: wiretype end group for non-group")
-		}
-		if fieldNum <= 0 {
-			return fmt.Errorf("proto: LeaseTickRequest: illegal tag %d (wire type %d)", fieldNum, wire)
-		}
-		switch fieldNum {
-		case 1:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Epoch", wireType)
-			}
-			m.Epoch = 0
-			m.Epoch, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-			if err != nil {
-				return err
-			}
-		case 2:
-			if wireType == 0 {
-				var v uint64
-				v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-				if err != nil {
-					return err
-				}
-				m.Ids = append(m.Ids, v)
-			} else if wireType == 2 {
-				packedStart, postIndex, err := protobuf_go_lite.DecodeLengthDelimited(dAtA, iNdEx)
-				if err != nil {
-					return err
-				}
-				iNdEx = packedStart
-				var elementCount int
-				elementCount = protobuf_go_lite.PackedVarintElementCount(dAtA[iNdEx:postIndex])
-				if elementCount != 0 && len(m.Ids) == 0 {
-					m.Ids = make([]uint64, 0, elementCount)
-				}
-				for iNdEx < postIndex {
-					var v uint64
-					v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-					if err != nil {
-						return err
-					}
-					m.Ids = append(m.Ids, v)
-				}
-			} else {
-				return fmt.Errorf("proto: wrong wireType = %d for field Ids", wireType)
-			}
-		case 3:
-			if wireType == 0 {
-				var v uint64
-				v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-				if err != nil {
-					return err
-				}
-				m.Ttl = append(m.Ttl, v)
-			} else if wireType == 2 {
-				packedStart, postIndex, err := protobuf_go_lite.DecodeLengthDelimited(dAtA, iNdEx)
-				if err != nil {
-					return err
-				}
-				iNdEx = packedStart
-				var elementCount int
-				elementCount = protobuf_go_lite.PackedVarintElementCount(dAtA[iNdEx:postIndex])
-				if elementCount != 0 && len(m.Ttl) == 0 {
-					m.Ttl = make([]uint64, 0, elementCount)
-				}
-				for iNdEx < postIndex {
-					var v uint64
-					v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-					if err != nil {
-						return err
-					}
-					m.Ttl = append(m.Ttl, v)
-				}
-			} else {
-				return fmt.Errorf("proto: wrong wireType = %d for field Ttl", wireType)
-			}
-		default:
-			iNdEx = preIndex
-			skippy, err := protobuf_go_lite.Skip(dAtA[iNdEx:])
-			if err != nil {
-				return err
-			}
-			if (skippy < 0) || (iNdEx+skippy) < 0 {
-				return protobuf_go_lite.ErrInvalidLength
-			}
-			if (iNdEx + skippy) > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.unknownFields = append(m.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
-			iNdEx += skippy
-		}
-	}
-
-	if iNdEx > l {
-		return io.ErrUnexpectedEOF
-	}
-	return nil
-}
-func (m *LeaseTickResponse) UnmarshalVT(dAtA []byte) error {
-	l := len(dAtA)
-	iNdEx := 0
-	var err error
-	for iNdEx < l {
-		preIndex := iNdEx
-		var wire uint64
-		wire, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
-		if err != nil {
-			return err
-		}
-		fieldNum := int32(wire >> 3)
-		wireType := int(wire & 0x7)
-		if wireType == 4 {
-			return fmt.Errorf("proto: LeaseTickResponse: wiretype end group for non-group")
-		}
-		if fieldNum <= 0 {
-			return fmt.Errorf("proto: LeaseTickResponse: illegal tag %d (wire type %d)", fieldNum, wire)
-		}
-		switch fieldNum {
 		default:
 			iNdEx = preIndex
 			skippy, err := protobuf_go_lite.Skip(dAtA[iNdEx:])
@@ -1857,6 +1298,174 @@ func (m *WatchEventSync) UnmarshalVT(dAtA []byte) error {
 			m.Revision, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
 			if err != nil {
 				return err
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := protobuf_go_lite.Skip(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return protobuf_go_lite.ErrInvalidLength
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.unknownFields = append(m.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *LeaseSync) UnmarshalVT(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	var err error
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		wire, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
+		if err != nil {
+			return err
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: LeaseSync: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: LeaseSync: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Term", wireType)
+			}
+			m.Term = 0
+			m.Term, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
+			if err != nil {
+				return err
+			}
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Epoch", wireType)
+			}
+			m.Epoch = 0
+			m.Epoch, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
+			if err != nil {
+				return err
+			}
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Created", wireType)
+			}
+			m.Created = 0
+			m.Created, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
+			if err != nil {
+				return err
+			}
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Deleted", wireType)
+			}
+			m.Deleted = 0
+			m.Deleted, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
+			if err != nil {
+				return err
+			}
+		case 5:
+			if wireType == 0 {
+				var v uint64
+				v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
+				if err != nil {
+					return err
+				}
+				m.Id = append(m.Id, v)
+			} else if wireType == 2 {
+				packedStart, postIndex, err := protobuf_go_lite.DecodeLengthDelimited(dAtA, iNdEx)
+				if err != nil {
+					return err
+				}
+				iNdEx = packedStart
+				var elementCount int
+				elementCount = protobuf_go_lite.PackedVarintElementCount(dAtA[iNdEx:postIndex])
+				if elementCount != 0 && len(m.Id) == 0 {
+					m.Id = make([]uint64, 0, elementCount)
+				}
+				for iNdEx < postIndex {
+					var v uint64
+					v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
+					if err != nil {
+						return err
+					}
+					m.Id = append(m.Id, v)
+				}
+			} else {
+				return fmt.Errorf("proto: wrong wireType = %d for field Id", wireType)
+			}
+		case 6:
+			if wireType == 0 {
+				var v uint64
+				v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
+				if err != nil {
+					return err
+				}
+				m.Expires = append(m.Expires, v)
+			} else if wireType == 2 {
+				packedStart, postIndex, err := protobuf_go_lite.DecodeLengthDelimited(dAtA, iNdEx)
+				if err != nil {
+					return err
+				}
+				iNdEx = packedStart
+				var elementCount int
+				elementCount = protobuf_go_lite.PackedVarintElementCount(dAtA[iNdEx:postIndex])
+				if elementCount != 0 && len(m.Expires) == 0 {
+					m.Expires = make([]uint64, 0, elementCount)
+				}
+				for iNdEx < postIndex {
+					var v uint64
+					v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
+					if err != nil {
+						return err
+					}
+					m.Expires = append(m.Expires, v)
+				}
+			} else {
+				return fmt.Errorf("proto: wrong wireType = %d for field Expires", wireType)
+			}
+		case 7:
+			if wireType == 0 {
+				var v uint64
+				v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
+				if err != nil {
+					return err
+				}
+				m.Renewed = append(m.Renewed, v)
+			} else if wireType == 2 {
+				packedStart, postIndex, err := protobuf_go_lite.DecodeLengthDelimited(dAtA, iNdEx)
+				if err != nil {
+					return err
+				}
+				iNdEx = packedStart
+				var elementCount int
+				elementCount = protobuf_go_lite.PackedVarintElementCount(dAtA[iNdEx:postIndex])
+				if elementCount != 0 && len(m.Renewed) == 0 {
+					m.Renewed = make([]uint64, 0, elementCount)
+				}
+				for iNdEx < postIndex {
+					var v uint64
+					v, iNdEx, err = protobuf_go_lite.DecodeVarint(dAtA, iNdEx)
+					if err != nil {
+						return err
+					}
+					m.Renewed = append(m.Renewed, v)
+				}
+			} else {
+				return fmt.Errorf("proto: wrong wireType = %d for field Renewed", wireType)
 			}
 		default:
 			iNdEx = preIndex

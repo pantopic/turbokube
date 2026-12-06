@@ -8,12 +8,13 @@ import (
 	"github.com/pantopic/ext-buffer/sdk-go"
 	"github.com/pantopic/ext-grpc-server/sdk-go"
 
-	internal "github.com/pantopic/turbokube/module/service-grpc/internal"
+	"github.com/pantopic/turbokube/module/pkg/pb"
+	"github.com/pantopic/turbokube/module/pkg/stream"
 )
 
-var evtPool = sync.Pool{New: func() any { return &internal.Event{} }}
-var watchEventBatch = &internal.WatchEventBatch{Event: &internal.Event{}}
-var watchEventSync = &internal.WatchEventSync{}
+var evtPool = sync.Pool{New: func() any { return &pb.Event{} }}
+var watchEventBatch = &pb.WatchEventBatch{Event: &pb.Event{}}
+var watchEventSync = &pb.WatchEventSync{}
 
 func shardRecv(_, data []byte, id uint64) {
 	var err error
@@ -146,7 +147,7 @@ func clearEvents(events buffer.MultiValue, id int64, rev uint64, sync bool) {
 	watchResp.Header = respHeader
 	watchResp.WatchId = int64(id)
 	for b := range events.Iter() {
-		evt := evtPool.Get().(*internal.Event)
+		evt := evtPool.Get().(*pb.Event)
 		if err := evt.UnmarshalVT(b[:len(b)-8]); err != nil {
 			panic(`Unable to unmarshal event B: ` + err.Error())
 		}
@@ -170,17 +171,17 @@ func clearEvents(events buffer.MultiValue, id int64, rev uint64, sync bool) {
 	}
 }
 
-var watchResp = &internal.WatchResponse{
-	Header: &internal.ResponseHeader{},
+var watchResp = &pb.WatchResponse{
+	Header: &pb.ResponseHeader{},
 }
-var respHeader = &internal.ResponseHeader{}
+var respHeader = &pb.ResponseHeader{}
 
 func watchOpen() (err error) {
 	return shardKv().StreamOpen([]byte(`watch`))
 }
 
 func watchRecv(data []byte) (err error) {
-	return shardKv().StreamSend([]byte(`watch`), data)
+	return shardKv().StreamSend([]byte(`watch`), append(data, stream.WATCH))
 }
 
 func watchClose() (err error) {

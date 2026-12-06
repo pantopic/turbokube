@@ -11,8 +11,11 @@ var (
 	// Index of last applied raft log entry
 	metaKeyIndex = []byte(`index`)
 
-	// Autoincrement cursor for generating lease ids
-	metaKeyLeaseID = []byte(`lease_id`)
+	// Cursor tracking last seen lease id
+	metaKeyCreated = []byte(`created`)
+
+	// Cursor tracking lease deletion tombstone batches
+	metaKeyDeleted = []byte(`deleted`)
 
 	// Shard raft term - Prevents duplicate controllers
 	metaKeyTerm = []byte(`term`)
@@ -28,7 +31,8 @@ func (db dbMetaImpl) init(txn mdb.Txn) (index uint64) {
 	for _, k := range [][]byte{
 		metaKeyEpoch,
 		metaKeyIndex,
-		metaKeyLeaseID,
+		metaKeyCreated,
+		metaKeyDeleted,
 		metaKeyTerm,
 	} {
 		if _, err = db.db.getUint64(txn, k); mdb.IsNotFound(err) {
@@ -38,40 +42,45 @@ func (db dbMetaImpl) init(txn mdb.Txn) (index uint64) {
 			panic(err)
 		}
 	}
-	if index, err = db.getIndex(txn); err != nil {
-		panic(err)
-	}
-	return
+	return db.getIndex(txn)
 }
 
-func (db dbMetaImpl) getEpoch(txn mdb.Txn) (val uint64, err error) {
-	return db.getUint64(txn, metaKeyEpoch)
+func (db dbMetaImpl) getEpoch(txn mdb.Txn) (val uint64) {
+	return db.mustGetUint64(txn, metaKeyEpoch)
 }
 
-func (db dbMetaImpl) setEpoch(txn mdb.Txn, val uint64) (err error) {
-	return db.putUint64(txn, metaKeyEpoch, val)
+func (db dbMetaImpl) setEpoch(txn mdb.Txn, val uint64) {
+	db.mustPutUint64(txn, metaKeyEpoch, val)
 }
 
-func (db dbMetaImpl) getIndex(txn mdb.Txn) (val uint64, err error) {
-	return db.getUint64(txn, metaKeyIndex)
+func (db dbMetaImpl) getIndex(txn mdb.Txn) (val uint64) {
+	return db.mustGetUint64(txn, metaKeyIndex)
 }
 
-func (db dbMetaImpl) setIndex(txn mdb.Txn, val uint64) (err error) {
-	return db.putUint64(txn, metaKeyIndex, val)
+func (db dbMetaImpl) setIndex(txn mdb.Txn, val uint64) {
+	db.mustPutUint64(txn, metaKeyIndex, val)
 }
 
-func (db dbMetaImpl) getLeaseID(txn mdb.Txn) (val uint64, err error) {
-	return db.getUint64(txn, metaKeyLeaseID)
+func (db dbMetaImpl) getCreated(txn mdb.Txn) (val uint64) {
+	return db.mustGetUint64(txn, metaKeyCreated)
 }
 
-func (db dbMetaImpl) setLeaseID(txn mdb.Txn, val uint64) (err error) {
-	return db.putUint64(txn, metaKeyLeaseID, val)
+func (db dbMetaImpl) setCreated(txn mdb.Txn, val uint64) {
+	db.mustPutUint64(txn, metaKeyCreated, val)
 }
 
-func (db dbMetaImpl) getTerm(txn mdb.Txn) (val uint64, err error) {
-	return db.getUint64(txn, metaKeyTerm)
+func (db dbMetaImpl) getTerm(txn mdb.Txn) (val uint64) {
+	return db.mustGetUint64(txn, metaKeyTerm)
 }
 
-func (db dbMetaImpl) setTerm(txn mdb.Txn, val uint64) (err error) {
-	return db.putUint64(txn, metaKeyTerm, val)
+func (db dbMetaImpl) setTerm(txn mdb.Txn, val uint64) {
+	db.mustPutUint64(txn, metaKeyTerm, val)
+}
+
+func (db dbMetaImpl) getDeleted(txn mdb.Txn) (val uint64) {
+	return db.mustGetUint64(txn, metaKeyDeleted)
+}
+
+func (db dbMetaImpl) setDeleted(txn mdb.Txn, val uint64) {
+	db.mustPutUint64(txn, metaKeyDeleted, val)
 }

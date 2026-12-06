@@ -83,6 +83,8 @@ gen-lite:
 		--go-lite_out=module/pkg/pb  \
 		--go-lite_opt=paths=source_relative \
 		--go-lite_opt=features=marshal+unmarshal+size \
+		--go-lite_opt=Mapi.proto="github.com/pantopic/turbokube/module/pkg/pb;pb" \
+		--go-lite_opt=Minternal.proto="github.com/pantopic/turbokube/module/pkg/pb;pb" \
 		-I internal
 
 gen-install:

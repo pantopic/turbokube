@@ -3,7 +3,8 @@ package main
 import (
 	"github.com/pantopic/ext-grpc-server/sdk-go"
 
-	internal "github.com/pantopic/turbokube/module/service-grpc/internal"
+	internal "github.com/pantopic/turbokube/module/pkg/pb"
+	"github.com/pantopic/turbokube/module/pkg/query"
 )
 
 var (
@@ -28,7 +29,7 @@ func maintenanceAlarm(in []byte) (err error) {
 }
 
 func maintenanceStatus(in []byte) (err error) {
-	shardKv().ReadAsync([]byte(`maintenanceStatus`), append(in, QUERY_HEADER), false)
+	shardKv().ReadAsync([]byte(`maintenanceStatus`), append(in, query.HEADER), false)
 	return
 }
 

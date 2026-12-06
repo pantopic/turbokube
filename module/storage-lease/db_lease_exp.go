@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/binary"
 	"iter"
+	"strconv"
 
 	"github.com/pantopic/ext-mdb/sdk-go"
 )
@@ -27,10 +28,10 @@ func (db dbLeaseExpImpl) del(txn mdb.Txn, item lease) (err error) {
 	return txn.Del(db.i, key, nil)
 }
 
-func (db dbLeaseExpImpl) scan(txn mdb.Txn, expires uint64) iter.Seq[uint64] {
+func (db dbLeaseExpImpl) clear(txn mdb.Txn, until uint64) iter.Seq[uint64] {
 	cur, err := txn.OpenCursor(db.i)
 	if err != nil {
-		return nil
+		panic(err)
 	}
 	var k, v []byte
 	k, v, err = cur.Get(k, v, mdb.Next)
@@ -38,22 +39,23 @@ func (db dbLeaseExpImpl) scan(txn mdb.Txn, expires uint64) iter.Seq[uint64] {
 		defer cur.Close()
 		for !mdb.IsNotFound(err) {
 			if err != nil {
-				break
+				panic(err)
 			}
 			_, err = db.trimChecksum(k, v)
 			if err != nil {
-				break
+				panic(err)
 			}
 			if len(k) < 9 {
-				break
+				panic(`invalid key size ` + strconv.Itoa(len(k)))
 			}
-			if binary.BigEndian.Uint64(k[:8]) > expires {
+			if binary.BigEndian.Uint64(k[:8]) > until {
 				break
 			}
 			id, _ := binary.Uvarint(k[8:])
 			if !yield(id) {
 				break
 			}
+			cur.Del(mdb.Current)
 			k, v, err = cur.Get(k[:0], v[:0], mdb.Next)
 		}
 	}

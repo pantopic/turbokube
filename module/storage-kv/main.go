@@ -9,7 +9,9 @@ import (
 	"github.com/pantopic/ext-range-watch/sdk-go"
 	"github.com/pantopic/ext-small-cache/sdk-go"
 
-	internal "github.com/pantopic/turbokube/module/storage-kv/internal"
+	"github.com/pantopic/turbokube/module/pkg/cmd"
+	"github.com/pantopic/turbokube/module/pkg/pb"
+	"github.com/pantopic/turbokube/module/pkg/query"
 )
 
 const (
@@ -37,6 +39,8 @@ var (
 	watchID       = atomic.NewUint64Set(ATOMIC_UINT64_SET_GLOBAL).Find(ATOMIC_UINT64_GLOBAL_WATCH_ID_SEQ)
 	watchProgress = atomic.NewUint64Set(ATOMIC_UINT64_SET_GLOBAL).Find(ATOMIC_UINT64_GLOBAL_WATCH_PROGRESS)
 	watchRev      = atomic.NewUint64Set(ATOMIC_UINT64_SET_WATCH_REV)
+
+	reqTick = &pb.TickRequest{}
 )
 
 func init() {
@@ -69,7 +73,7 @@ func open() (index uint64) {
 	return
 }
 
-func update(index uint64, cmd []byte) (value uint64, data []byte) {
+func update(index uint64, b []byte) (value uint64, data []byte) {
 	newIndex = index
 	var err error
 	var rev uint64
@@ -89,12 +93,11 @@ func update(index uint64, cmd []byte) (value uint64, data []byte) {
 		newRev = rev
 		oldRev = rev
 	}
-	switch cmd[len(cmd)-1] {
-	case CMD_KV_PUT:
-		// TODO - Add sync pool for protobuf messages
-		var req = &internal.PutRequest{}
-		if err = req.UnmarshalVT(cmd[:len(cmd)-1]); err != nil {
-			data = []byte(`Invalid command: ` + string(cmd))
+	switch b[len(b)-1] {
+	case cmd.KV_PUT:
+		var req = &pb.PutRequest{}
+		if err = req.UnmarshalVT(b[:len(b)-1]); err != nil {
+			data = []byte(`Invalid command: ` + string(b))
 			return
 		}
 		if req.IgnoreLease && req.Lease != 0 {
@@ -134,10 +137,10 @@ func update(index uint64, cmd []byte) (value uint64, data []byte) {
 			panic(`Unable to marshal response: ` + err.Error())
 		}
 		value = val
-	case CMD_KV_DELETE_RANGE:
-		var req = &internal.DeleteRangeRequest{}
-		if err = req.UnmarshalVT(cmd[:len(cmd)-1]); err != nil {
-			data = []byte(`Invalid command: ` + string(cmd))
+	case cmd.KV_DELETE_RANGE:
+		var req = &pb.DeleteRangeRequest{}
+		if err = req.UnmarshalVT(b[:len(b)-1]); err != nil {
+			data = []byte(`Invalid command: ` + string(b))
 			return
 		}
 		resDel, affected, err := cmdDeleteRange(txn, newRev+1, 0, epoch, req)
@@ -154,13 +157,13 @@ func update(index uint64, cmd []byte) (value uint64, data []byte) {
 			panic(`Unable to marshal response: ` + err.Error())
 		}
 		value = 1
-	case CMD_KV_COMPACT:
-		var req = &internal.CompactionRequest{}
-		if err = req.UnmarshalVT(cmd[:len(cmd)-1]); err != nil {
-			data = []byte(`Invalid command: ` + string(cmd))
+	case cmd.KV_COMPACT:
+		var req = &pb.CompactionRequest{}
+		if err = req.UnmarshalVT(b[:len(b)-1]); err != nil {
+			data = []byte(`Invalid command: ` + string(b))
 			return
 		}
-		data, err = (&internal.CompactionResponse{
+		data, err = (&pb.CompactionResponse{
 			Header: responseHeader(newRev),
 		}).MarshalVT()
 		if err != nil {
@@ -172,10 +175,10 @@ func update(index uint64, cmd []byte) (value uint64, data []byte) {
 			return
 		}
 		value = 1
-	case CMD_KV_TXN:
-		var req = &internal.TxnRequest{}
-		if err = req.UnmarshalVT(cmd[:len(cmd)-1]); err != nil {
-			data = []byte(`Invalid command: ` + string(cmd))
+	case cmd.KV_TXN:
+		var req = &pb.TxnRequest{}
+		if err = req.UnmarshalVT(b[:len(b)-1]); err != nil {
+			data = []byte(`Invalid command: ` + string(b))
 			return
 		}
 		var success bool
@@ -184,7 +187,7 @@ func update(index uint64, cmd []byte) (value uint64, data []byte) {
 			println(`txn compare fail`)
 			return
 		}
-		var res = &internal.TxnResponse{
+		var res = &pb.TxnResponse{
 			Succeeded: success,
 		}
 		var affected [][]byte
@@ -212,10 +215,10 @@ func update(index uint64, cmd []byte) (value uint64, data []byte) {
 			}
 			value = 1
 		}
-	case CMD_LEASE_GRANT:
-		var req = &internal.LeaseGrantRequest{}
-		if err = req.UnmarshalVT(cmd[:len(cmd)-1]); err != nil {
-			data = []byte(`Invalid command: ` + string(cmd))
+	case cmd.LEASE_GRANT:
+		var req = &pb.LeaseGrantRequest{}
+		if err = req.UnmarshalVT(b[:len(b)-1]); err != nil {
+			data = []byte(`Invalid command: ` + string(b))
 			return
 		}
 		res, val, err := cmdLeaseGrant(txn, epoch, req)
@@ -228,10 +231,13 @@ func update(index uint64, cmd []byte) (value uint64, data []byte) {
 		if err != nil {
 			panic(`Unable to marshal response: ` + err.Error())
 		}
-	case CMD_LEASE_REVOKE:
-		var req = &internal.LeaseRevokeRequest{}
-		if err = req.UnmarshalVT(cmd[:len(cmd)-1]); err != nil {
-			data = []byte(`Invalid command: ` + string(cmd))
+		if asyncLeaseExists(txn) {
+			// TODO - emit lease grant event
+		}
+	case cmd.LEASE_REVOKE:
+		var req = &pb.LeaseRevokeRequest{}
+		if err = req.UnmarshalVT(b[:len(b)-1]); err != nil {
+			data = []byte(`Invalid command: ` + string(b))
 			return
 		}
 		affected, val, err := cmdLeaseRevoke(txn, newRev+1, epoch, uint64(req.ID))
@@ -242,17 +248,17 @@ func update(index uint64, cmd []byte) (value uint64, data []byte) {
 			newRev++
 			range_watch.Queue(newRev, affected)
 		}
-		data, err = (&internal.LeaseRevokeResponse{
+		data, err = (&pb.LeaseRevokeResponse{
 			Header: responseHeader(newRev),
 		}).MarshalVT()
 		if err != nil {
 			panic(`Unable to marshal response: ` + err.Error())
 		}
 		value = val
-	case CMD_LEASE_KEEP_ALIVE:
-		var req = &internal.LeaseKeepAliveRequest{}
-		if err = req.UnmarshalVT(cmd[:len(cmd)-1]); err != nil {
-			data = []byte(`Invalid command: ` + string(cmd))
+	case cmd.LEASE_KEEP_ALIVE:
+		var req = &pb.LeaseKeepAliveRequest{}
+		if err = req.UnmarshalVT(b[:len(b)-1]); err != nil {
+			data = []byte(`Invalid command: ` + string(b))
 			return
 		}
 		res, val, err := cmdLeaseKeepAlive(txn, epoch, req)
@@ -265,10 +271,10 @@ func update(index uint64, cmd []byte) (value uint64, data []byte) {
 			panic(`Unable to marshal response: ` + err.Error())
 		}
 		value = val
-	case CMD_LEASE_KEEP_ALIVE_BATCH:
-		var req = &internal.LeaseKeepAliveBatchRequest{}
-		if err = req.UnmarshalVT(cmd[:len(cmd)-1]); err != nil {
-			data = []byte(`Invalid command: ` + string(cmd))
+	case cmd.LEASE_KEEP_ALIVE_BATCH:
+		var req = &pb.LeaseKeepAliveBatchRequest{}
+		if err = req.UnmarshalVT(b[:len(b)-1]); err != nil {
+			data = []byte(`Invalid command: ` + string(b))
 			return
 		}
 		res, val, err := cmdLeaseKeepAliveBatch(txn, epoch, req)
@@ -281,34 +287,28 @@ func update(index uint64, cmd []byte) (value uint64, data []byte) {
 			panic(`Unable to marshal response: ` + err.Error())
 		}
 		value = val
-	case CMD_INTERNAL_TICK:
-		var req = &internal.TickRequest{}
-		if err = req.UnmarshalVT(cmd[:len(cmd)-1]); err != nil {
-			data = []byte(`Invalid command: ` + string(cmd))
+	case cmd.INTERNAL_TICK:
+		reqTick.Reset()
+		if err = reqTick.UnmarshalVT(b[:len(b)-1]); err != nil {
+			data = []byte(`Invalid command: ` + string(b))
 			return
 		}
 		term, err := dbMeta.getTerm(txn)
 		if err != nil {
 			panic(`Unable to get term: ` + err.Error())
 		}
-		if term > req.Term {
+		if term > reqTick.Term {
 			data = []byte(ErrTermExpired.Error())
 			return
 		}
-		epoch++
-		if err = dbMeta.setEpoch(txn, epoch); err != nil {
-			panic(`Unable to set epoch: ` + err.Error())
-		}
-		// lease expire
-		for id := range dbLeaseExp.scan(txn, epoch) {
-			affected, _, err := cmdLeaseRevoke(txn, newRev+1, epoch, id)
-			if err != nil {
-				panic(`Unable to revoke lease: ` + err.Error())
+		if asyncLeaseExists(txn) {
+			// emit tick event
+		} else {
+			epoch++
+			if err = dbMeta.setEpoch(txn, epoch); err != nil {
+				panic(`Unable to set epoch: ` + err.Error())
 			}
-			if len(affected) > 0 {
-				newRev++
-				range_watch.Queue(newRev, affected)
-			}
+			leaseExpire(txn, epoch)
 		}
 		// revision compact
 		min, err := dbMeta.getRevisionMin(txn)
@@ -325,17 +325,11 @@ func update(index uint64, cmd []byte) (value uint64, data []byte) {
 			data = []byte(err.Error())
 			return
 		}
-		data, err = (&internal.TickResponse{
-			Epoch: epoch,
-		}).MarshalVT()
-		if err != nil {
-			panic(`Unable to marshal response: ` + err.Error())
-		}
 		value = index
-	case CMD_INTERNAL_TERM:
-		var req = &internal.TermRequest{}
-		if err = req.UnmarshalVT(cmd[:len(cmd)-1]); err != nil {
-			data = []byte(`Invalid command: ` + string(cmd))
+	case cmd.INTERNAL_TERM:
+		var req = &pb.TermRequest{}
+		if err = req.UnmarshalVT(b[:len(b)-1]); err != nil {
+			data = []byte(`Invalid command: ` + string(b))
 			return
 		}
 		term, err := dbMeta.getTerm(txn)
@@ -349,7 +343,7 @@ func update(index uint64, cmd []byte) (value uint64, data []byte) {
 		if err = dbMeta.setTerm(txn, req.Term); err != nil {
 			panic(`Unable to set term: ` + err.Error())
 		}
-		data, err = (&internal.TermResponse{}).MarshalVT()
+		data, err = (&pb.TermResponse{}).MarshalVT()
 		if err != nil {
 			panic(`Unable to marshal response: ` + err.Error())
 		}
@@ -384,16 +378,16 @@ func abort() {
 	}
 }
 
-func read(query []byte) (value uint64, data []byte) {
+func read(b []byte) (value uint64, data []byte) {
 	var rev uint64
-	switch query[len(query)-1] {
-	case QUERY_KV_RANGE:
-		var req = &internal.RangeRequest{}
-		if err := req.UnmarshalVT(query[:len(query)-1]); err != nil {
-			data = []byte("Invalid query: " + string(query))
+	switch b[len(b)-1] {
+	case query.KV_RANGE:
+		var req = &pb.RangeRequest{}
+		if err := req.UnmarshalVT(b[:len(b)-1]); err != nil {
+			data = []byte("Invalid query: " + string(b))
 			return
 		}
-		var resp *internal.RangeResponse
+		var resp *pb.RangeResponse
 		err := mdb.View(func(txn mdb.Txn) (err error) {
 			rev, err = dbMeta.getRevision(txn)
 			if err != nil {
@@ -415,29 +409,13 @@ func read(query []byte) (value uint64, data []byte) {
 			}
 			value = 1
 		}
-	case QUERY_LEASE_EXISTS:
-		var req = &internal.LeaseKeepAliveRequest{}
-		if err := req.UnmarshalVT(query[:len(query)-1]); err != nil {
-			data = []byte("Invalid query: " + string(query))
+	case query.LEASE_LEASES:
+		var req = &pb.LeaseLeasesRequest{}
+		if err := req.UnmarshalVT(b[:len(b)-1]); err != nil {
+			data = []byte("Invalid query: " + string(b))
 			return
 		}
-		res, val, err := queryLeaseExists(txn, epoch, req)
-		if err != nil {
-			panic(`Unable to keep lease alive: ` + err.Error())
-		}
-		res.Header = responseHeader(newRev)
-		data, err = res.MarshalVT()
-		if err != nil {
-			panic(`Unable to marshal response: ` + err.Error())
-		}
-		value = val
-	case QUERY_LEASE_LEASES:
-		var req = &internal.LeaseLeasesRequest{}
-		if err := req.UnmarshalVT(query[:len(query)-1]); err != nil {
-			data = []byte("Invalid query: " + string(query))
-			return
-		}
-		var resp *internal.LeaseLeasesResponse
+		var resp *pb.LeaseLeasesResponse
 		err := mdb.View(func(txn mdb.Txn) (err error) {
 			rev, err = dbMeta.getRevision(txn)
 			if err != nil {
@@ -457,13 +435,13 @@ func read(query []byte) (value uint64, data []byte) {
 			return
 		}
 		value = 1
-	case QUERY_LEASE_TIME_TO_LIVE:
-		var req = &internal.LeaseTimeToLiveRequest{}
-		if err := req.UnmarshalVT(query[:len(query)-1]); err != nil {
-			data = []byte("Invalid query: " + string(query))
+	case query.LEASE_TIME_TO_LIVE:
+		var req = &pb.LeaseTimeToLiveRequest{}
+		if err := req.UnmarshalVT(b[:len(b)-1]); err != nil {
+			data = []byte("Invalid query: " + string(b))
 			return
 		}
-		var resp *internal.LeaseTimeToLiveResponse
+		var resp *pb.LeaseTimeToLiveResponse
 		err := mdb.View(func(txn mdb.Txn) (err error) {
 			rev, err = dbMeta.getRevision(txn)
 			if err != nil {
@@ -483,7 +461,7 @@ func read(query []byte) (value uint64, data []byte) {
 			return
 		}
 		value = 1
-	case QUERY_WATCH_PROGRESS:
+	case query.WATCH_PROGRESS:
 		var err error
 		resp := responseHeader(watchProgress.Load())
 		data, err = resp.MarshalVT()
@@ -492,8 +470,7 @@ func read(query []byte) (value uint64, data []byte) {
 			return
 		}
 		value = 1
-		println(`progress query`, watchProgress.Load())
-	case QUERY_HEADER:
+	case query.HEADER:
 		err := mdb.View(func(txn mdb.Txn) (err error) {
 			rev, err = dbMeta.getRevision(txn)
 			if err != nil {
@@ -514,9 +491,9 @@ func read(query []byte) (value uint64, data []byte) {
 
 func cmdPut(
 	txn mdb.Txn, rev, subrev, epoch uint64,
-	req *internal.PutRequest,
-) (res *internal.PutResponse, val uint64, affected [][]byte, err error) {
-	res = &internal.PutResponse{}
+	req *pb.PutRequest,
+) (res *pb.PutResponse, val uint64, affected [][]byte, err error) {
+	res = &pb.PutResponse{}
 	prev, _, _, err := kvStore.put(txn, rev, subrev, uint64(req.Lease), epoch, req.Key, req.Value, req.IgnoreValue, req.IgnoreLease)
 	if err != nil {
 		println(`put err ` + err.Error())
@@ -544,9 +521,9 @@ func cmdPut(
 
 func cmdDeleteRange(
 	txn mdb.Txn, rev, subrev, epoch uint64,
-	req *internal.DeleteRangeRequest,
-) (res *internal.DeleteRangeResponse, keys [][]byte, err error) {
-	res = &internal.DeleteRangeResponse{}
+	req *pb.DeleteRangeRequest,
+) (res *pb.DeleteRangeResponse, keys [][]byte, err error) {
+	res = &pb.DeleteRangeResponse{}
 	prev, n, err := kvStore.deleteRange(txn, rev, subrev, epoch, req.Key, req.RangeEnd)
 	if err != nil {
 		return
@@ -574,43 +551,43 @@ func cmdDeleteRange(
 
 func txnOps(
 	txn mdb.Txn, rev, epoch uint64,
-	ops []*internal.RequestOp,
-) (res []*internal.ResponseOp, keys [][]byte, err error) {
+	ops []*pb.RequestOp,
+) (res []*pb.ResponseOp, keys [][]byte, err error) {
 	err = txn.Sub(func(txn mdb.Txn) (err error) {
 		for i, op := range ops {
 			switch req := op.Request.(type) {
-			case *internal.RequestOp_RequestPut:
+			case *pb.RequestOp_RequestPut:
 				putReq := req.RequestPut
 				putRes, _, affected, err := cmdPut(txn, rev, uint64(i), epoch, putReq)
 				if err != nil {
 					return err
 				}
-				res = append(res, &internal.ResponseOp{
-					Response: &internal.ResponseOp_ResponsePut{
+				res = append(res, &pb.ResponseOp{
+					Response: &pb.ResponseOp_ResponsePut{
 						ResponsePut: putRes,
 					},
 				})
 				keys = append(keys, affected...)
-			case *internal.RequestOp_RequestDeleteRange:
+			case *pb.RequestOp_RequestDeleteRange:
 				delReq := req.RequestDeleteRange
 				delRes, affected, err := cmdDeleteRange(txn, rev, uint64(i), epoch, delReq)
 				if err != nil {
 					return err
 				}
-				res = append(res, &internal.ResponseOp{
-					Response: &internal.ResponseOp_ResponseDeleteRange{
+				res = append(res, &pb.ResponseOp{
+					Response: &pb.ResponseOp_ResponseDeleteRange{
 						ResponseDeleteRange: delRes,
 					},
 				})
 				keys = append(keys, affected...)
-			case *internal.RequestOp_RequestRange:
+			case *pb.RequestOp_RequestRange:
 				rangeReq := req.RequestRange
 				rangeRes, err := queryRange(txn, rev, rangeReq)
 				if err != nil {
 					return err
 				}
-				res = append(res, &internal.ResponseOp{
-					Response: &internal.ResponseOp_ResponseRange{
+				res = append(res, &pb.ResponseOp{
+					Response: &pb.ResponseOp_ResponseRange{
 						ResponseRange: rangeRes,
 					},
 				})
@@ -621,7 +598,7 @@ func txnOps(
 	return
 }
 
-func txnCompare(txn mdb.Txn, conds []*internal.Compare) (success bool, err error) {
+func txnCompare(txn mdb.Txn, conds []*pb.Compare) (success bool, err error) {
 	success = true
 	var item kv
 	for _, cond := range conds {
@@ -633,24 +610,24 @@ func txnCompare(txn mdb.Txn, conds []*internal.Compare) (success bool, err error
 			break
 		}
 		switch cond.Target {
-		case internal.Compare_VERSION:
-			success = txnIntCompare(cond.Result, int64(item.version), cond.TargetUnion.(*internal.Compare_Version).Version)
-		case internal.Compare_CREATE:
-			success = txnIntCompare(cond.Result, int64(item.created), cond.TargetUnion.(*internal.Compare_CreateRevision).CreateRevision)
-		case internal.Compare_MOD:
-			success = txnIntCompare(cond.Result, int64(item.rev.upper()), cond.TargetUnion.(*internal.Compare_ModRevision).ModRevision)
-		case internal.Compare_LEASE:
-			success = txnIntCompare(cond.Result, int64(item.lease), cond.TargetUnion.(*internal.Compare_Lease).Lease)
-		case internal.Compare_VALUE:
-			v := cond.TargetUnion.(*internal.Compare_Value).Value
+		case pb.Compare_VERSION:
+			success = txnIntCompare(cond.Result, int64(item.version), cond.TargetUnion.(*pb.Compare_Version).Version)
+		case pb.Compare_CREATE:
+			success = txnIntCompare(cond.Result, int64(item.created), cond.TargetUnion.(*pb.Compare_CreateRevision).CreateRevision)
+		case pb.Compare_MOD:
+			success = txnIntCompare(cond.Result, int64(item.rev.upper()), cond.TargetUnion.(*pb.Compare_ModRevision).ModRevision)
+		case pb.Compare_LEASE:
+			success = txnIntCompare(cond.Result, int64(item.lease), cond.TargetUnion.(*pb.Compare_Lease).Lease)
+		case pb.Compare_VALUE:
+			v := cond.TargetUnion.(*pb.Compare_Value).Value
 			switch cond.Result {
-			case internal.Compare_EQUAL:
+			case pb.Compare_EQUAL:
 				success = bytes.Equal(item.val, v)
-			case internal.Compare_GREATER:
+			case pb.Compare_GREATER:
 				success = bytes.Compare(item.val, v) > 0
-			case internal.Compare_LESS:
+			case pb.Compare_LESS:
 				success = bytes.Compare(item.val, v) < 0
-			case internal.Compare_NOT_EQUAL:
+			case pb.Compare_NOT_EQUAL:
 				success = !bytes.Equal(item.val, v)
 			}
 		}
@@ -663,9 +640,9 @@ func txnCompare(txn mdb.Txn, conds []*internal.Compare) (success bool, err error
 
 func cmdLeaseGrant(
 	txn mdb.Txn, epoch uint64,
-	req *internal.LeaseGrantRequest,
-) (res *internal.LeaseGrantResponse, val uint64, err error) {
-	res = &internal.LeaseGrantResponse{}
+	req *pb.LeaseGrantRequest,
+) (res *pb.LeaseGrantResponse, val uint64, err error) {
+	res = &pb.LeaseGrantResponse{}
 	item := lease{id: uint64(req.ID)}
 	if item.id == 0 {
 		if item.id, err = dbMeta.getLeaseID(txn); err != nil {
@@ -745,9 +722,9 @@ func cmdLeaseRevoke(
 
 func cmdLeaseKeepAlive(
 	txn mdb.Txn, epoch uint64,
-	req *internal.LeaseKeepAliveRequest,
-) (res *internal.LeaseKeepAliveResponse, val uint64, err error) {
-	res = &internal.LeaseKeepAliveResponse{ID: req.ID}
+	req *pb.LeaseKeepAliveRequest,
+) (res *pb.LeaseKeepAliveResponse, val uint64, err error) {
+	res = &pb.LeaseKeepAliveResponse{ID: req.ID}
 	val = 1
 	var item lease
 	if item, err = dbLease.get(txn, uint64(req.ID)); err != nil {
@@ -770,9 +747,9 @@ func cmdLeaseKeepAlive(
 
 func cmdLeaseKeepAliveBatch(
 	txn mdb.Txn, epoch uint64,
-	req *internal.LeaseKeepAliveBatchRequest,
-) (res *internal.LeaseKeepAliveBatchResponse, val uint64, err error) {
-	res = &internal.LeaseKeepAliveBatchResponse{}
+	req *pb.LeaseKeepAliveBatchRequest,
+) (res *pb.LeaseKeepAliveBatchResponse, val uint64, err error) {
+	res = &pb.LeaseKeepAliveBatchResponse{}
 	val = 1
 	for _, id := range req.IDs {
 		var item lease
@@ -799,9 +776,9 @@ func cmdLeaseKeepAliveBatch(
 
 func queryRange(
 	txn mdb.Txn, rev uint64,
-	req *internal.RangeRequest,
-) (res *internal.RangeResponse, err error) {
-	res = &internal.RangeResponse{
+	req *pb.RangeRequest,
+) (res *pb.RangeResponse, err error) {
+	res = &pb.RangeResponse{
 		Header: responseHeader(rev),
 	}
 	if req.Revision > 0 {
@@ -843,43 +820,26 @@ func queryRange(
 	return
 }
 
-func queryLeaseExists(
-	txn mdb.Txn, epoch uint64,
-	req *internal.LeaseKeepAliveRequest,
-) (res *internal.LeaseKeepAliveResponse, val uint64, err error) {
-	res = &internal.LeaseKeepAliveResponse{ID: req.ID}
-	val = 1
-	var item lease
-	if item, err = dbLease.get(txn, uint64(req.ID)); err != nil {
-		return
-	}
-	if item.id == 0 {
-		return
-	}
-	res.TTL = int64(item.expires - item.renewed)
-	return
-}
-
 func queryLeaseLeases(
 	txn mdb.Txn,
-	_ *internal.LeaseLeasesRequest,
-) (res *internal.LeaseLeasesResponse, err error) {
-	res = &internal.LeaseLeasesResponse{}
+	_ *pb.LeaseLeasesRequest,
+) (res *pb.LeaseLeasesResponse, err error) {
+	res = &pb.LeaseLeasesResponse{}
 	items, err := dbLease.all(txn)
 	if err != nil {
 		return
 	}
 	for _, item := range items {
-		res.Leases = append(res.Leases, &internal.LeaseStatus{ID: int64(item.id)})
+		res.Leases = append(res.Leases, &pb.LeaseStatus{ID: int64(item.id)})
 	}
 	return
 }
 
 func queryLeaseTimeToLive(
 	txn mdb.Txn,
-	req *internal.LeaseTimeToLiveRequest,
-) (res *internal.LeaseTimeToLiveResponse, err error) {
-	res = &internal.LeaseTimeToLiveResponse{}
+	req *pb.LeaseTimeToLiveRequest,
+) (res *pb.LeaseTimeToLiveResponse, err error) {
+	res = &pb.LeaseTimeToLiveResponse{}
 	epoch, err := dbMeta.getEpoch(txn)
 	if err != nil {
 		return
@@ -896,8 +856,35 @@ func queryLeaseTimeToLive(
 	return
 }
 
-func responseHeader(revision uint64) *internal.ResponseHeader {
-	return &internal.ResponseHeader{
+func leaseExpire(txn mdb.Txn, epoch uint64) {
+	for id := range dbLeaseExp.scan(txn, epoch) {
+		affected, _, err := cmdLeaseRevoke(txn, newRev+1, epoch, id)
+		if err != nil {
+			panic(`Unable to revoke lease: ` + err.Error())
+		}
+		if len(affected) > 0 {
+			newRev++
+			range_watch.Queue(newRev, affected)
+		}
+	}
+}
+
+// If any lease expire record is missing, the expiration responsibility has been offloaded.
+// We only have to check the first lease since lease expiration responsibility is transloaded sequentially.
+func asyncLeaseExists(txn mdb.Txn) bool {
+	firstLease, err := dbLease.min(txn)
+	if err != nil {
+		panic(err)
+	}
+	firstExp, err := dbLeaseExp.min(txn)
+	if err != nil {
+		panic(err)
+	}
+	return firstLease.id > 0 && firstLease.id == firstExp.id
+}
+
+func responseHeader(revision uint64) *pb.ResponseHeader {
+	return &pb.ResponseHeader{
 		Revision:  int64(revision),
 		ClusterId: raft.ShardID,
 		MemberId:  raft.ReplicaID,

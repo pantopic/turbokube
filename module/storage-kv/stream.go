@@ -8,15 +8,18 @@ import (
 	"github.com/pantopic/ext-raft/sdk-go"
 	"github.com/pantopic/ext-range-watch/sdk-go"
 
-	internal "github.com/pantopic/turbokube/module/storage-kv/internal"
+	"github.com/pantopic/turbokube/module/pkg/pb"
+	"github.com/pantopic/turbokube/module/pkg/stream"
 )
 
 var (
-	eventKvPrevResponse = &internal.KeyValue{}
-	eventKvResponse     = &internal.KeyValue{}
-	watchRequest        = &internal.WatchRequest{}
-	watchEventBatch     = &internal.WatchEventBatch{Event: &internal.Event{}}
-	watchEventSync      = &internal.WatchEventSync{}
+	eventKvPrevResponse = &pb.KeyValue{}
+	eventKvResponse     = &pb.KeyValue{}
+	watchRequest        = &pb.WatchRequest{}
+	watchEventBatch     = &pb.WatchEventBatch{Event: &pb.Event{}}
+	watchEventSync      = &pb.WatchEventSync{}
+
+	syncToken = &pb.LeaseSync{}
 )
 
 func streamOpen() {
@@ -29,27 +32,34 @@ func streamClosed() {
 }
 
 func streamRecv(data []byte) {
+	code := data[len(data)-1]
+	switch code & stream.MASK {
+	case stream.WATCH:
+		streamRecvWatch(code, data[:len(data)-1])
+	case stream.LEASE:
+		streamRecvLease(code, data[:len(data)-1])
+	}
+}
+
+func streamRecvWatch(_ byte, data []byte) {
 	watchRequest.Reset()
 	if err := watchRequest.UnmarshalVT(data); err != nil {
 		panic(`Invalid command: ` + string(data))
 	}
 	switch ut := watchRequest.RequestUnion.(type) {
-	case *internal.WatchRequest_CreateRequest:
+	case *pb.WatchRequest_CreateRequest:
 		watchStart(ut.CreateRequest)
-	case *internal.WatchRequest_CancelRequest:
+	case *pb.WatchRequest_CancelRequest:
 		req := ut.CancelRequest
 		watchIdBytes := binary.BigEndian.AppendUint64([]byte(nil), uint64(req.WatchId))
 		range_watch.Stop(watchIdBytes)
 		watchCache.Del(watchIdBytes)
 		watchRev.Del(uint64(req.WatchId))
 		raft.StreamSend(uint64(req.WatchId), []byte{WatchMessageType_CANCELED})
-	case *internal.WatchRequest_ProgressRequest:
+	case *pb.WatchRequest_ProgressRequest:
 		var rev uint64
 		err := mdb.View(func(txn mdb.Txn) (err error) {
 			rev, err = dbMeta.getRevision(txn)
-			if err != nil {
-				return
-			}
 			return
 		})
 		if err != nil {
@@ -64,7 +74,41 @@ func streamRecv(data []byte) {
 	}
 }
 
-func watchStart(req *internal.WatchCreateRequest) (err error) {
+func streamRecvLease(code byte, data []byte) {
+	if len(data) == 0 {
+		panic(`invalid lease sync data`)
+	}
+	switch code {
+	case stream.LEASE_SYNC:
+		syncToken.Reset()
+		if err := syncToken.UnmarshalVT(data); err != nil {
+			panic(`Invalid lease sync init: `)
+		}
+		var leases []lease
+		if err := mdb.View(func(txn mdb.Txn) (err error) {
+			if syncToken.Epoch, err = dbMeta.getEpoch(txn); err != nil {
+				return
+			}
+			leases, err = dbLease.after(txn, syncToken.Created)
+			return
+		}); err != nil {
+			panic(`Unable to retrieve leases: ` + err.Error())
+		}
+		for _, lease := range leases {
+			syncToken.Id = append(syncToken.Id, lease.id)
+			syncToken.Expires = append(syncToken.Expires, lease.expires)
+			syncToken.Renewed = append(syncToken.Renewed, lease.renewed)
+		}
+		b, err := syncToken.MarshalVT()
+		if err != nil {
+			panic(`Unable to marshal lease sync init: ` + err.Error())
+		}
+		raft.StreamSend(stream.SUCCESS, append(b, stream.LEASE_SYNC))
+		return
+	}
+}
+
+func watchStart(req *pb.WatchCreateRequest) (err error) {
 	var since = uint64(req.StartRevision)
 	var min uint64
 	var watchIdBytes = make([]byte, 8)
@@ -134,7 +178,7 @@ func watchStart(req *internal.WatchCreateRequest) (err error) {
 	return
 }
 
-func watchScan(req *internal.WatchCreateRequest, since uint64, start bool) (rev uint64, sent int, err error) {
+func watchScan(req *pb.WatchCreateRequest, since uint64, start bool) (rev uint64, sent int, err error) {
 	err = mdb.View(func(txn mdb.Txn) (err error) {
 		rev, err = dbMeta.getRevision(txn)
 		if err != nil {
@@ -176,7 +220,7 @@ func watchScan(req *internal.WatchCreateRequest, since uint64, start bool) (rev 
 			e := watchEventBatch.Event
 			watchEventBatch.Reset()
 			e.Reset()
-			e.Type = internal.Event_EventType(evt.etype())
+			e.Type = pb.Event_EventType(evt.etype())
 			if current.rev.upper() > 0 {
 				e.Kv = current.ToProto(eventKvResponse)
 			}
@@ -202,7 +246,7 @@ func watchScan(req *internal.WatchCreateRequest, since uint64, start bool) (rev 
 
 func rangeWatchRecv(notices []range_watch.Notice) {
 	watchEventSync.Reset()
-	reqs := make(map[uint64]*internal.WatchCreateRequest)
+	reqs := make(map[uint64]*pb.WatchCreateRequest)
 	revs := make([]uint64, len(notices))
 	prev := make([]int, len(notices))
 	sent := make(map[uint64]int)
@@ -219,7 +263,7 @@ func rangeWatchRecv(notices []range_watch.Notice) {
 					continue
 					// panic(`watchCache not found: ` + strconv.Itoa(int(watchID)) + ` ` + string(watchIdBytes))
 				}
-				req = &internal.WatchCreateRequest{}
+				req = &pb.WatchCreateRequest{}
 				err := req.UnmarshalVT(b)
 				if err != nil {
 					panic("Watch request malformed")
@@ -259,7 +303,7 @@ func rangeWatchRecv(notices []range_watch.Notice) {
 			e := watchEventBatch.Event
 			e.Reset()
 			watchEventBatch.Reset()
-			e.Type = internal.Event_EventType(evt.etype())
+			e.Type = pb.Event_EventType(evt.etype())
 			if current.rev.upper() > 0 {
 				e.Kv = kv
 			}

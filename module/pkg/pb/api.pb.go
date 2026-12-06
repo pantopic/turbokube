@@ -2,7 +2,7 @@
 // protoc-gen-go-lite version: v0.17.0
 // source: api.proto
 
-package etcdserverpb
+package pb
 
 import (
 	fmt "fmt"

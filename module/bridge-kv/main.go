@@ -9,7 +9,7 @@ import (
 	"github.com/pantopic/ext-shard-client/sdk-go"
 
 	"github.com/pantopic/turbokube/module/pkg/cmd"
-	internal "github.com/pantopic/turbokube/module/pkg/pb"
+	"github.com/pantopic/turbokube/module/pkg/pb"
 )
 
 const (
@@ -24,10 +24,10 @@ func init() {
 var (
 	componentName = []byte(`default`)
 	shardNameKv   = []byte(`kv`)
-	name          = []byte(`cron`)
+	cronName      = []byte(`cron`)
 
-	reqTerm = &internal.TermRequest{}
-	reqTick = &internal.TickRequest{}
+	reqTerm = &pb.TermRequest{}
+	reqTick = &pb.TickRequest{}
 
 	termCache = atomic.NewUint64Set(0).Find(TERM_CACHE)
 )
@@ -37,7 +37,7 @@ func main() {}
 func start(term uint64, shard *bridge.Shard) {
 	defer termCache.Store(term)
 	setTerm(term)
-	cron.Start(name, time.Second)
+	cron.Start(cronName, time.Second)
 }
 
 func reload(term uint64, shard *bridge.Shard) {
@@ -47,7 +47,7 @@ func reload(term uint64, shard *bridge.Shard) {
 
 func stop(term uint64, shard *bridge.Shard) {
 	defer termCache.Store(0)
-	cron.Stop(name)
+	cron.Stop(cronName)
 }
 
 func callback(name []byte) {

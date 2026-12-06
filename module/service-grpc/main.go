@@ -6,6 +6,9 @@ import (
 	"github.com/pantopic/ext-grpc-server/sdk-go"
 	"github.com/pantopic/ext-grpc-server/sdk-go/codes"
 	"github.com/pantopic/ext-shard-client/sdk-go"
+
+	"github.com/pantopic/turbokube/module/pkg/query"
+	"github.com/pantopic/turbokube/module/pkg/stream"
 )
 
 const (
@@ -56,20 +59,19 @@ func init() {
 		BidirectionalStream(`Watch`, watchOpen, watchRecv, watchClose)
 }
 
-func main() {
-}
+func main() {}
 
 func asyncRecv(name, data []byte, val uint64, err error) {
 	switch string(name) {
 	case `leaseKeepaliveRecvAsync`:
-		if val == 2 {
-			shardKv().ReadAsync([]byte(`leaseExists`), append(data, QUERY_LEASE_EXISTS), false)
+		if val == stream.UNSEEN {
+			shardLease().ReadAsync([]byte(`leaseKeepaliveRetryAsync`), append(data, query.LEASE_KEEP_ALIVE_WAIT), false)
 		} else {
 			autoSend(grpcError(val, data, err))
 		}
-	case `leaseRevokeExternal`:
-		if val == 1 {
-			shardKv().ApplyAsync([]byte("leaseRevokeExternal"), append(data, CMD_LEASE_REVOKE))
+	case `leaseRevokeAsync`:
+		if val == stream.UNSEEN {
+			shardLease().ReadAsync([]byte(`leaseRevokeRetryAsync`), append(data, query.LEASE_REVOKE_WAIT), false)
 		} else {
 			autoSend(grpcError(val, data, err))
 		}

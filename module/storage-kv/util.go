@@ -1,19 +1,25 @@
 package main
 
 import (
-	internal "github.com/pantopic/turbokube/module/storage-kv/internal"
+	"github.com/pantopic/turbokube/module/pkg/pb"
 )
 
-func txnIntCompare(cond internal.Compare_CompareResult, a, b int64) bool {
+func txnIntCompare(cond pb.Compare_CompareResult, a, b int64) bool {
 	switch cond {
-	case internal.Compare_EQUAL:
+	case pb.Compare_EQUAL:
 		return a == b
-	case internal.Compare_GREATER:
+	case pb.Compare_GREATER:
 		return a > b
-	case internal.Compare_LESS:
+	case pb.Compare_LESS:
 		return a < b
-	case internal.Compare_NOT_EQUAL:
+	case pb.Compare_NOT_EQUAL:
 		return a != b
 	}
 	return false
+}
+
+func assert(a, b any) {
+	if a != b {
+		panic(a)
+	}
 }

@@ -11,6 +11,7 @@ var (
 	dbMeta     = dbMetaImpl{db{`meta`, 2, mdb.Create}}
 	dbLease    = dbLeaseImpl{db{`lease`, 3, mdb.Create}}
 	dbLeaseExp = dbLeaseExpImpl{db{`lease_exp`, 4, mdb.Create}}
+	dbLeaseDel = dbLeaseDelImpl{db{`lease_del`, 5, mdb.Create | mdb.DupSort}}
 )
 
 type db struct {
@@ -20,12 +21,12 @@ type db struct {
 }
 
 func (db db) open(txn mdb.Txn) {
-	i, err := txn.OpenDBI(db.name, db.flags)
+	dbi, err := txn.OpenDBI(db.name, db.flags)
 	if err != nil {
 		panic(err)
 	}
-	if i != db.i {
-		panic("Incorrect DBI: " + db.name + "(" + strconv.Itoa(int(i)) + ")")
+	if dbi != db.i {
+		panic("Incorrect DBI: " + db.name + "(" + strconv.Itoa(int(dbi)) + ")")
 	}
 }
 
@@ -64,4 +65,19 @@ func (db db) getUint64(txn mdb.Txn, key []byte) (i uint64, err error) {
 
 func (db db) putUint64(txn mdb.Txn, key []byte, val uint64) (err error) {
 	return txn.Put(db.i, key, db.addChecksum(key, binary.BigEndian.AppendUint64(nil, val)), 0)
+}
+
+func (db db) mustGetUint64(txn mdb.Txn, key []byte) (i uint64) {
+	i, err := db.getUint64(txn, key)
+	if err != nil {
+		panic(err)
+	}
+	return
+}
+
+func (db db) mustPutUint64(txn mdb.Txn, key []byte, val uint64) {
+	if err := db.putUint64(txn, key, val); err != nil {
+		panic(`Unable to retrieve meta key: ` + string(key) + `: ` + err.Error())
+	}
+	return
 }

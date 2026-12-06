@@ -5,13 +5,14 @@ import (
 	"github.com/pantopic/ext-grpc-server/sdk-go/codes"
 	"github.com/pantopic/ext-grpc-server/sdk-go/status"
 
-	internal "github.com/pantopic/turbokube/module/service-grpc/internal"
+	"github.com/pantopic/turbokube/module/pkg/pb"
+	"github.com/pantopic/turbokube/module/pkg/query"
 )
 
 var (
-	memberListResp = &internal.MemberListResponse{
-		Header:  &internal.ResponseHeader{},
-		Members: []*internal.Member{{}},
+	memberListResp = &pb.MemberListResponse{
+		Header:  &pb.ResponseHeader{},
+		Members: []*pb.Member{{}},
 	}
 )
 
@@ -28,7 +29,7 @@ func clusterMemberUpdate(in []byte) (err error) {
 }
 
 func clusterMemberList(in []byte) (err error) {
-	out, err := grpcError(shardKv().Read(append(in, QUERY_HEADER), false))
+	out, err := grpcError(shardKv().Read(append(in, query.HEADER), false))
 	if err != nil {
 		return
 	}

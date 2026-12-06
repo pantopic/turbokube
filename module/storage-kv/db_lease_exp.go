@@ -29,24 +29,15 @@ func (db dbLeaseExpImpl) del(txn mdb.Txn, item lease) (err error) {
 
 func (db dbLeaseExpImpl) scan(txn mdb.Txn, expires uint64) iter.Seq[uint64] {
 	cur, err := txn.OpenCursor(db.i)
-	if err != nil {
-		return nil
-	}
+	assert(err, nil)
 	var k, v []byte
 	k, v, err = cur.Get(k, v, mdb.Next)
 	return func(yield func(uint64) bool) {
 		defer cur.Close()
 		for !mdb.IsNotFound(err) {
-			if err != nil {
-				break
-			}
+			assert(err, nil)
 			_, err = db.trimChecksum(k, v)
-			if err != nil {
-				break
-			}
-			if len(k) < 9 {
-				break
-			}
+			assert(err, nil)
 			if binary.BigEndian.Uint64(k[:8]) > expires {
 				break
 			}
@@ -57,4 +48,27 @@ func (db dbLeaseExpImpl) scan(txn mdb.Txn, expires uint64) iter.Seq[uint64] {
 			k, v, err = cur.Get(k[:0], v[:0], mdb.Next)
 		}
 	}
+}
+func (db dbLeaseExpImpl) min(txn mdb.Txn) (item lease, err error) {
+	cur, err := txn.OpenCursor(db.i)
+	if err != nil {
+		return item, err
+	}
+	defer cur.Close()
+	var k, v []byte
+	k, v, err = cur.Get(k, v, mdb.First)
+	if mdb.IsNotFound(err) {
+		err = nil
+		return
+	}
+	if err != nil {
+		return
+	}
+	_, err = db.trimChecksum(k, v)
+	if err != nil {
+		return
+	}
+	item.expires = binary.BigEndian.Uint64(k[:8])
+	item.id, _ = binary.Uvarint(k[8:])
+	return
 }

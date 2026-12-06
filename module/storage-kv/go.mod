@@ -1,6 +1,6 @@
 module github.com/pantopic/turbokube/module/storage-kv
 
-go 1.25.7
+go 1.27.3
 
 require (
 	github.com/aperturerobotics/protobuf-go-lite v0.19.0
@@ -12,4 +12,5 @@ require (
 	github.com/pantopic/ext-raft/sdk-go v0.0.4
 	github.com/pantopic/ext-range-watch/sdk-go v0.0.7
 	github.com/pantopic/ext-small-cache/sdk-go v0.0.3
+	github.com/pantopic/turbokube/module/pkg v0.0.0-20261124181444-b2c793d3fd63
 )
