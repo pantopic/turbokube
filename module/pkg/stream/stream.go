@@ -9,6 +9,7 @@ const (
 
 const (
 	LEASE_SYNC byte = LEASE + iota
+	LEASE_TICK
 )
 
 const (

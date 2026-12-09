@@ -33,11 +33,7 @@ func start(term uint64, shard *cluster.Shard) {
 	if err != nil {
 		panic(err)
 	}
-	lease := shardLease()
-	if err := lease.StreamOpen(streamNameLease); err != nil {
-		panic(err)
-	}
-	if err := lease.StreamSend(streamNameLease, append(b, stream.LEASE_SYNC)); err != nil {
+	if err := shardLease().ApplyAsync(streamNameLease, append(b, cmd.LEASE_SYNC)); err != nil {
 		panic(err)
 	}
 	println("bridge-lease start")
@@ -65,13 +61,12 @@ func streamRecv(name, data []byte, val uint64) {
 	}
 }
 
-func streamRecvKv(code byte, val uint64, data []byte) {
+func streamRecvKv(code byte, val uint64, b []byte) {
 	switch code {
-	case stream.LEASE_SYNC:
-		if val == stream.TERM_CHECK_FAILED {
-			return
+	case stream.LEASE_TICK:
+		if err := shardLease().ApplyAsync(streamNameLease, append(b, cmd.LEASE_TICK)); err != nil {
+			panic(err)
 		}
-		//
 	default:
 		panic("unknown kv stream code: " + strconv.Itoa(int(code)))
 	}
@@ -79,17 +74,6 @@ func streamRecvKv(code byte, val uint64, data []byte) {
 
 func streamRecvLease(code byte, val uint64, data []byte) {
 	switch code {
-	case stream.LEASE_SYNC:
-		if val == stream.TERM_CHECK_FAILED {
-			return
-		}
-		kv := shardKv()
-		if err := kv.StreamOpen(streamNameKv); err != nil {
-			panic(err)
-		}
-		if err := kv.StreamSend(streamNameKv, append(data, stream.LEASE_SYNC)); err != nil {
-			panic(err)
-		}
 	default:
 		panic("unknown lease stream code: " + strconv.Itoa(int(code)))
 	}
@@ -103,16 +87,44 @@ func asyncRecv(name, data []byte, val uint64, err error) {
 	case `lease`:
 		asyncRecvLease(data[len(data)-1], val, data[:len(data)-1], err)
 	default:
-		panic("unknown async stream: " + string(name))
+		panic("unknown async code: " + string(name))
 	}
 }
 
 func asyncRecvKv(code byte, val uint64, data []byte, err error) {
 	switch code {
-	case cmd.LEASE_REVOKE:
+	case cmd.LEASE_SYNC:
+		if val == stream.TERM_CHECK_FAILED {
+			return
+		}
+		if err := shardKv().StreamOpen(streamNameKv); err != nil {
+			panic(err)
+		}
+		if err := shardLease().ApplyAsync(streamNameLease, append(data, cmd.LEASE_SYNC)); err != nil {
+			panic(err)
+		}
+	default:
+		panic("unknown kv async code: " + strconv.Itoa(int(code)))
 	}
 }
 
 func asyncRecvLease(code byte, val uint64, data []byte, err error) {
-	// Handle async receive for lease stream
+	switch code {
+	case cmd.LEASE_SYNC:
+		if val == stream.TERM_CHECK_FAILED {
+			return
+		}
+		if err := shardLease().StreamOpen(streamNameLease); err != nil {
+			panic(err)
+		}
+		if err := shardKv().ApplyAsync(streamNameKv, append(data, cmd.LEASE_SYNC)); err != nil {
+			panic(err)
+		}
+	case cmd.LEASE_TICK:
+		if err := shardLease().ApplyAsync(streamNameLease, append(data, cmd.LEASE_TICK)); err != nil {
+			panic(err)
+		}
+	default:
+		panic("unknown lease async code: " + strconv.Itoa(int(code)))
+	}
 }

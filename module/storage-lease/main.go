@@ -83,7 +83,7 @@ func update(index uint64, b []byte) (value uint64, data []byte) {
 			data = []byte(`Invalid command: ` + string(b))
 			return
 		}
-		term = getTerm()
+		term = getTerm(txn)
 		if term > syncToken.Term {
 			data = []byte(ErrTermExpired.Error())
 			return
@@ -123,7 +123,7 @@ func update(index uint64, b []byte) (value uint64, data []byte) {
 		syncToken.Id = syncToken.Id[:0]
 		syncToken.Expires = syncToken.Expires[:0]
 		syncToken.Renewed = syncToken.Renewed[:0]
-		syncToken.Deleted = getDeleted()
+		syncToken.Deleted = getDeleted(txn)
 		if syncToken.Epoch > epoch {
 			epoch = syncToken.Epoch
 			dbMeta.setEpoch(txn, epoch)
@@ -175,14 +175,14 @@ func cleanup() {
 	deleted = 0
 }
 
-func getTerm() uint64 {
+func getTerm(txn mdb.Txn) uint64 {
 	if term == 0 {
 		term = dbMeta.getTerm(txn)
 	}
 	return term
 }
 
-func getDeleted() uint64 {
+func getDeleted(txn mdb.Txn) uint64 {
 	if deleted == 0 {
 		deleted = dbMeta.getDeleted(txn)
 	}
